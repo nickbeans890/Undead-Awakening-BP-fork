@@ -762,7 +762,7 @@ function caceria(boss, victim) {
   const dim = boss.dimension, l = victim.location;
   const lanes = 6, spacing = 4, run = 17;
   const d = dirTo(boss.location, l), side = { x: -d.z, z: d.x };
-  const gap = Math.floor(Math.random() * lanes);
+  const gap = 1 + Math.floor(Math.random() * (lanes - 2)); // nunca en un extremo
   say(boss, t("udaw.rider.wild_hunt"));
   sound(boss, "mob.horse.death", 4, 0.6);
   laugh(boss, 2);

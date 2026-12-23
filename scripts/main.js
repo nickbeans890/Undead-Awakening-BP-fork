@@ -34,6 +34,7 @@ import "./entities/fisherman.js";
 import "./entities/squad.js";
 import "./battle_horn.js";
 import "./entities/headless_rider.js";
+import "./entities/headless_watcher.js";
 import "./entities/scarecrow.js";
 import "./entities/big_ship.js";
 import "./entities/big_ship_destroyed.js";

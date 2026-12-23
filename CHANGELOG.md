@@ -11,9 +11,14 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### El jinete te observa
+- Evento raro (`udaw:headless_watcher`): de noche y al raso, el jinete aparece a 30-44 bloques, quieto y mirandote. No ataca, no es jefe y no tiene musica. Un relincho lejano es la unica pista.
+- Se desvanece si lo miras 4 s, si te acercas a menos de 20 bloques o si le disparas: la bala o flecha no llega a tocarlo.
+- 3 % por minuto de noche y dos dias de juego de espera por jugador. Para probarlo: `/scriptevent udaw:watcher`.
+
 ### Nuevo enemigo: Golem zombi (`udaw:zombie_golem`)
 - Un zombi metido en el cascaron de un golem de hierro. 80 de vida, no retrocede con los golpes y sube bloques.
-- **Origen**: si un zombi mata a un golem de hierro, el zombi normal mas cercano se mete dentro y lo levanta. No pasa con otras muertes (lava, caida), asi que no afecta a las granjas de hierro. Los zombis con nombre no se usan.
+- **Origen**: si un no muerto (zombi, esqueleto, ahogado...) mata a un golem de hierro, el zombi mas cercano, a 12 bloques como maximo, se mete dentro y lo levanta. No pasa con otras muertes (lava, caida), asi que no afecta a las granjas de hierro. Los zombis con nombre no se usan.
 - **Balas**: el 65 % rebota sin hacer daño; el resto entra a la mitad y lo aturde 3 s. Aturdido recibe el daño completo. Al levantarse, durante 4 s las balas solo rebotan. Las balas de cañon siempre lo aturden.
 - **Ataques**: puñetazo que lanza por los aires, golpe sismico (se esquiva saltando) y embestida (si choca con un muro se aturde el solo).
 - **Lanza zombis**: agarra a un zombi cercano y lo tira. Si no hay ninguno saca uno de la tierra, 3 veces como maximo en su vida. Aturdirlo o matarlo se lo quita de las manos.

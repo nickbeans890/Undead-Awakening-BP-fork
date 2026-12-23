@@ -370,7 +370,10 @@ system.run(() => {
 });
 
 // ───────── Origen: un zombi se mete en el golem que acaban de matar ─────────
-// Solo si lo mato un zombi, para no estropear las granjas de hierro.
+// Vale cualquier no muerto (esqueletos, ahogados, el jinete...), pero no la lava
+// ni las caidas, para no estropear las granjas de hierro.
+const UNDEAD_FAMILIES = ["undead", "udaw_halloween_boss"];
+const isUndead = (e) => !!e && (isZombie(e) || !!attempt(() => UNDEAD_FAMILIES.some((f) => e.matches({ families: [f] }))));
 try {
   world.afterEvents.entityDie.subscribe((ev) => {
     if (ev.deadEntity.typeId === GOLEM) {
@@ -378,12 +381,12 @@ try {
       if (s) { s.move = undefined; drop(s); golems.delete(ev.deadEntity.id); }
       return;
     }
-    if (ev.deadEntity.typeId !== "minecraft:iron_golem" || !isZombie(resolveAttacker(ev.damageSource))) return;
+    if (ev.deadEntity.typeId !== "minecraft:iron_golem" || !isUndead(resolveAttacker(ev.damageSource))) return;
     attempt(() => {
       const { dimension, location } = ev.deadEntity;
       const yaw = ev.deadEntity.getRotation().y;
-      const pilot = dimension.getEntities({ families: ["zombie"], location, maxDistance: 6 })
-        .filter((z) => !TOO_HEAVY.has(z.typeId) && isZombie(z) && !z.nameTag)
+      const pilot = dimension.getEntities({ families: ["zombie"], location, maxDistance: 12, excludeFamilies: ["inanimate"] })
+        .filter((z) => !TOO_HEAVY.has(z.typeId) && !z.typeId.includes("corpse") && !z.nameTag)
         .sort((a, b) => flat(a.location, location) - flat(b.location, location))[0];
       if (!pilot) return;
       system.runTimeout(() => attempt(() => {

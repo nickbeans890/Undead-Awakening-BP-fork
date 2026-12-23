@@ -11,6 +11,9 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Canon de mano: la ultima botella de aceite
+- Recargar con la **ultima botella** ya no convierte el arma en metralla cargada. El canon cargado con aceite conserva su modo hasta disparar; al disparar sin mas botellas vuelve a metralla.
+
 ### Ragdoll procedural (sustituye a las 9 caidas pre hechas)
 - `scripts/corpse.js` ya no elige una variante de animacion: le da al cliente la **direccion del golpe** (`udaw:corpse_push_yaw`), su **fuerza** (`udaw:corpse_push`) y una **semilla** (`udaw:corpse_seed`), y el Resource Pack simula la caida en Molang. Se retiran `corpse_dir`, `corpse_tilt`, `corpse_yaw_speed` y `corpse_variant`.
 - El zombi cae **en direccion contraria a quien lo mato**: un golpe por la espalda lo tira de bruces y uno lateral, de lado. Las explosiones empujan con mas fuerza.

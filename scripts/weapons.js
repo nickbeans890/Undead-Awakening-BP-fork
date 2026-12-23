@@ -351,11 +351,11 @@ try {
             if (!eq) return;
             const main = eq.getEquipmentSlot(EquipmentSlot.Mainhand).getItem();
             if (!main) return;
-            if ((main.typeId === "udaw:hand_cannon_oil" || main.typeId === "udaw:hand_cannon_oil_unusable" || main.typeId === "udaw:hand_cannon_loaded_oil") && !hasOilInOffhand(p)) {
+            if ((main.typeId === "udaw:hand_cannon_oil" || main.typeId === "udaw:hand_cannon_oil_unusable") && !hasOilInOffhand(p)) {
                 // Si no hay botella en offhand (aunque tengas en inventario, es obligatorio offhand) -> revert
                 let target = "udaw:hand_cannon";
                 if (main.typeId === "udaw:hand_cannon_oil_unusable") target = "udaw:hand_cannon_unusable";
-                if (main.typeId === "udaw:hand_cannon_loaded_oil") target = "udaw:hand_cannon_loaded"; // revert loaded también si mueves antes de disparar
+                // El cargado con aceite no se revierte: su botella ya se gasto al recargar.
                 const swapped = convertItem(main, target);
                 eq.getEquipmentSlot(EquipmentSlot.Mainhand).setItem(swapped);
                 handCannonBar(p, raw(

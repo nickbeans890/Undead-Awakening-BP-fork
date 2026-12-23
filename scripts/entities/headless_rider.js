@@ -124,7 +124,7 @@ const play = (boss, name, options) => {
 const AXE_HAND = { controller: "udaw_rider_axe" };
 
 // ataque -> [[ticks de espera, animación], ...]
-// (tajo, galope y hacha reproducen la suya dentro de su propia función, ver cambios 1 y 2)
+// (tajo, galope, hacha y cabeza reproducen la suya dentro de su propia función, ver cambios 1 y 2)
 const ANIMS = {
   onda:         [[0, "stomp"]],
   calabazas:    [[8, "pumpkin"]],   // los lanzamientos de la animación caen en 15, 25 y 35 ticks
@@ -134,7 +134,6 @@ const ANIMS = {
   meteoros:     [[0, "sky"]],
   suelo:        [[0, "curse"]],
   aparicion:    [[0, "vanish"], [20, "appear"]],
-  cabeza:       [[0, "stunned"]],
   convocatoria: [[0, "summon"]],
   aliento:      [[0, "breath"]],
   coz:          [[0, "kick"]],
@@ -234,7 +233,9 @@ function galope(boss, victim, s) {
     const run = system.runInterval(() => {
       if (!boss.isValid || n++ >= 14) { system.clearRun(run); return; }
       const sv = boss.getVelocity();
-      if (n > 5 && Math.hypot(sv.x, sv.z) < 0.12) { system.clearRun(run); crash(boss, s); return; }
+      const now = system.currentTick;
+      hop(s, boss, d, now, 1);   // un escalón no frena la embestida; un muro sí
+      if (n > 5 && s.stuck && now - (s.hoppedAt ?? -99) > 10 && Math.hypot(sv.x, sv.z) < 0.12) { system.clearRun(run); crash(boss, s); return; }
       boss.applyImpulse({ x: d.x * 0.55, y: 0, z: d.z * 0.55 });
       fx(boss, "udaw:headless_charge_trail");
       fx(boss, "minecraft:basic_smoke_particle", { x: boss.location.x, y: boss.location.y + 0.8, z: boss.location.z });
@@ -305,16 +306,33 @@ function salto(boss) {
   return 30;
 }
 
-// 5) La cabeza rodante: lanza su calabaza lejos y queda aturdido hasta que la rompan
+// 5) La cabeza rodante: lanza su calabaza lejos y queda aturdido e inmune hasta que la rompan
+const PUMPKIN = "minecraft:carved_pumpkin";
+// Perder y recuperar la cabeza comparten controlador: una animación corta a la otra
+const HEAD = { controller: "udaw_rider_head" };
+
+/** Suelo libre a 10-14 bloques y a una altura parecida: es obligatorio llegar a ella. */
+function pumpkinSpot(boss) {
+  const dim = boss.dimension, o = boss.location;
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * Math.PI * 2, r = 10 + Math.random() * 4;
+    const x = Math.floor(o.x + Math.cos(a) * r), z = Math.floor(o.z + Math.sin(a) * r);
+    for (let dy = 3; dy >= -4; dy--) {
+      try {
+        const y = Math.floor(o.y) + dy;
+        const at = dim.getBlock({ x, y, z }), over = dim.getBlock({ x, y: y + 1, z }), under = dim.getBlock({ x, y: y - 1, z });
+        if (at?.isAir && over?.isAir && under && !isPassable(under) && !under.typeId.includes("leaves")) return { x, y, z };
+      } catch { /* fuera del mundo o sin cargar */ }
+    }
+  }
+  return undefined;
+}
+
 function cabeza(boss, victim, s) {
-  const a = Math.random() * Math.PI * 2, r = 10 + Math.random() * 4;
-  const x = Math.floor(boss.location.x + Math.cos(a) * r), z = Math.floor(boss.location.z + Math.sin(a) * r);
-  const top = boss.dimension.getTopmostBlock({ x, z });
-  if (!top) return 10;
-  const loc = { x, y: top.location.y + 1, z };
-  const blk = boss.dimension.getBlock(loc);
-  if (!blk) return 10;
-  blk.setType("minecraft:carved_pumpkin");
+  const loc = pumpkinSpot(boss);
+  if (!loc) return 10;
+  boss.dimension.getBlock(loc).setType(PUMPKIN);
+  play(boss, "stunned", HEAD);
   s.headless = true;
   s.headLoc = key(loc);
   s.headBlock = loc;
@@ -325,6 +343,11 @@ function cabeza(boss, victim, s) {
   let n = 0;
   s.beacon = system.runInterval(() => {
     if (!s.headless || !boss.isValid) { system.clearRun(s.beacon); return; }
+    // Una explosión o un proyectil también valen para romperla
+    try {
+      const b = boss.dimension.getBlock(loc);
+      if (b && b.typeId !== PUMPKIN) { endHead(s, true); return; }
+    } catch { /* chunk descargado */ }
     fx(boss, "minecraft:basic_flame_particle", { x: loc.x + 0.5, y: loc.y + 1 + (n++ % 8) * 0.4, z: loc.z + 0.5 });
   }, 4);
   s.headTimer = later(240, () => endHead(s, false));
@@ -334,16 +357,17 @@ function cabeza(boss, victim, s) {
 function endHead(s, broken) {
   if (!s.headless) return;
   s.headless = false;
-  play(s.boss, "recover");
   system.clearRun(s.beacon);
   system.clearRun(s.headTimer);
   const boss = s.boss;
   try {
     const b = boss.dimension.getBlock(s.headBlock);
-    if (b && b.typeId === "minecraft:carved_pumpkin") b.setType("minecraft:air");
+    if (b && b.typeId === PUMPKIN) b.setType("minecraft:air");
   } catch { /* chunk descargado */ }
   if (!boss.isValid) return;
   if (broken) {
+    play(boss, "stunned", HEAD);   // sigue sin cabeza, pero ya se le puede golpear
+    later(50, () => { if (boss.isValid) play(boss, "recover", HEAD); });
     const h = boss.getComponent("minecraft:health");
     boss.applyDamage(h.effectiveMax * 0.08);
     s.busyUntil = system.currentTick + 60;
@@ -354,6 +378,7 @@ function endHead(s, broken) {
     fx(boss, "minecraft:totem_particle", { x: boss.location.x, y: boss.location.y + 2.5, z: boss.location.z });
     say(boss, t("udaw.rider.pumpkin_broken"));
   } else {
+    play(boss, "recover", HEAD);
     boss.addEffect("speed", 200, { amplifier: 1 });
     s.busyUntil = system.currentTick + 10;
     s.actUntil = system.currentTick + 10;
@@ -893,27 +918,25 @@ function steer(s, pos, tp, ph, now) {
 //#steer-end
 
 // Salta obstáculos de 1 o 2 bloques; si es un muro más alto, se desvía
-function hop(s, boss, f, now) {
-  if (now < s.nextHop || !boss.isOnGround) return;
+function hop(s, boss, f, now, maxHeight = 2) {
   const p = boss.location, dim = boss.dimension;
-  const bx = p.x + f.x * 1.8, bz = p.z + f.z * 1.8, by = Math.floor(p.y + 0.05);
-  const solid = (y) => {
-    try {
-      const b = dim.getBlock({ x: bx, y, z: bz });
-      return !!b && !isPassable(b);
-    } catch { return false; }
+  const stuck = s.stuck = !!s.hopFrom && flat(p, s.hopFrom) < 0.1;   // no ha avanzado desde el paso anterior
+  s.hopFrom = p;
+  if (now < (s.nextHop ?? 0) || !boss.isOnGround) return;
+  const by = Math.floor(p.y + 0.05);
+  const blockAt = (y) => {
+    try { return dim.getBlock({ x: p.x + f.x * 1.8, y, z: p.z + f.z * 1.8 }); } catch { return undefined; }
   };
+  const solid = (y) => { const b = blockAt(y); return !!b && !isPassable(b); };
   if (!solid(by)) return;
   const h = !solid(by + 1) ? 1 : !solid(by + 2) ? 2 : 3;
-  // Un escalón normal lo sube solo (variable_max_auto_step); se salta lo que
-  // no puede: vallas, muros o si se ha quedado parado delante.
-  if (h === 1) {
-    const v = boss.getVelocity();
-    const id = dim.getBlock({ x: bx, y: by, z: bz })?.typeId ?? "";
-    if (!/fence|wall/.test(id) && Math.hypot(v.x, v.z) > 0.08) return;
-  }
+  if (h > maxHeight && maxHeight < 2) return;
+  // Un escalón normal lo sube solo (variable_max_auto_step). Se salta lo que no
+  // puede subir así: vallas, muros, o cualquier bloque ante el que se quede parado.
+  if (h === 1 && !stuck && !/fence|wall/.test(blockAt(by)?.typeId ?? "")) return;
   s.nextHop = now + 10;
   if (h === 3) { s.yaw = wrapYaw(s.yaw + (s.dir > 0 ? 55 : -55)); return; }
+  s.hoppedAt = now;
   boss.applyImpulse({ x: f.x * 0.12, y: h === 1 ? 0.5 : 0.72, z: f.z * 0.12 });
   sound(boss, "mob.horse.jump");
 }
@@ -1133,6 +1156,31 @@ system.runInterval(() => {
     try { think(s); } catch (e) { console.warn(`[jinete] ${e}`); }
   }
 }, THINK_EVERY);
+
+// Sin su calabaza es inmune: la única forma de herirlo es encontrarla y romperla.
+// Pasan las causas que no son un ataque (/kill, vacío).
+const UNSTOPPABLE = new Set([EntityDamageCause.selfDestruct, EntityDamageCause.void, EntityDamageCause.override]);
+try {
+    world.beforeEvents.entityHurt.subscribe((ev) => {
+      const s = bosses.get(ev.hurtEntity.id);
+      if (!s?.headless || UNSTOPPABLE.has(ev.damageSource.cause)) return;
+      ev.cancel = true;
+      const attacker = ev.damageSource.damagingEntity;
+      if (system.currentTick < (s.nextImmuneHint ?? 0)) return;
+      s.nextImmuneHint = system.currentTick + 20;
+      system.run(() => {
+        if (!s.boss.isValid || !s.headless) return;
+        const l = s.boss.location;
+        fx(s.boss, "udaw:headless_ghost", { x: l.x, y: l.y + 2, z: l.z });
+        sound(s.boss, "item.shield.block", 1.5, 0.6);
+        if (attacker?.isValid && attacker.typeId === "minecraft:player") {
+          attacker.onScreenDisplay.setActionBar(t("udaw.rider.immune"));
+        }
+      });
+    });
+} catch (error) {
+    console.warn(`[event] Could not subscribe to world.beforeEvents.entityHurt: ${error}`);
+}
 
 // Recuerda a quien lo golpea: un NPC solo es rival después de atacarlo
 try {

@@ -12,7 +12,8 @@ Todas las versiones relevantes de Undead Awakening.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
 ### Jinete sin Cabeza: escalones, rivales y cinco ataques
-- **Ya sube bloques**: le faltaba `minecraft:variable_max_auto_step`. Solo salta lo que no puede subir andando (vallas, muros y dos bloques de alto).
+- **Ya sube bloques**: le faltaba `minecraft:variable_max_auto_step`, y su salto de obstaculos miraba `block.isSolid`, que no existe en la API, asi que nunca saltaba. Si aun asi se queda parado ante un bloque, salta; tambien durante la embestida.
+- **Inmune sin su calabaza**: mientras no la tenga no recibe daño y hay que encontrarla y romperla. Cae siempre en suelo accesible (antes podia quedar en la copa de un arbol) y tambien vale romperla con una explosion.
 - **Se defiende de NPC y mobs**: quien lo golpea, tambien a distancia, es su rival durante 20 s y le afectan todos sus ataques. Elige objetivo por cercania y por el daño que le hacen. Ignora a sus esbirros y a los jugadores en creativo o espectador.
 - **Ataques nuevos**: hacha bumeran, aliento infernal y coz (fase 1), cosecha maldita (fase 2) y la Caceria Salvaje (fase 3).
 - En la lluvia de fuego caen calabazas de verdad, y la onda de cada estallido va sobre el suelo.

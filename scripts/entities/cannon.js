@@ -1,3 +1,4 @@
+import { cannonBlast } from "../fx.js";
 import { world, system, ItemStack } from "@minecraft/server";
 import { t, raw } from "../i18n.js";
 
@@ -301,15 +302,7 @@ function fireCannon(player, cannon) {
         } catch {}
 
         // Particulas
-        try {
-            if (isIncendiary) {
-                dim.spawnParticle("udaw:fire", muzzle);
-                dim.spawnParticle("udaw:fire", muzzle);
-            }
-            dim.spawnParticle("minecraft:huge_explosion_emitter", muzzle);
-            dim.spawnParticle("udaw:gun_smoke", muzzle);
-            dim.spawnParticle("udaw:gun_smoke", muzzle);
-        } catch {}
+        cannonBlast(dim, muzzle, { x: dirX, y: pitchY, z: dirZ }, isIncendiary);
 
         // Shake
         try {

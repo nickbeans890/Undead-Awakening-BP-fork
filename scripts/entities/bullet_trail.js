@@ -1,9 +1,26 @@
+import { impactDust, waterSplash } from "../fx.js";
 import { world, system } from "@minecraft/server";
 
 const BULLET_IDS = new Set(["udaw:bullet", "udaw:bullet2", "udaw:bullet3", "udaw:cannonbullet", "udaw:pillagerbullet", "udaw:pillagercannonbullet"]);
 const TRAIL_INTERVAL = 4;
-const SMOKE_PARTICLE = "udaw:gun_smoke";
-const FIRE_PARTICLE = "udaw:fire";
+const SMOKE_PARTICLE = "udaw:bullet_trail";
+const FIRE_PARTICLE = "udaw:fire_trail";
+// Las balas de canon levantan una columna de agua al caer al mar
+const CANNONBALLS = new Set(["udaw:cannonbullet", "udaw:pillagercannonbullet"]);
+
+function splash(rec, dx, dy, dz) {
+    const length = Math.hypot(dx, dy, dz);
+    if (length < 0.1) return;
+    const { dimension } = rec.entity;
+    const hit = dimension.getBlockFromRay({ x: rec.x, y: rec.y, z: rec.z }, { x: dx, y: dy, z: dz }, { maxDistance: length, includeLiquidBlocks: true });
+    if (!hit?.block.isLiquid) return;
+    rec.splashed = true;
+    const { x, y, z } = hit.block.location;
+    if (hit.block.typeId.endsWith("lava")) return;
+    const at = { x: x + hit.faceLocation.x, y: y + 1, z: z + hit.faceLocation.z };
+    waterSplash(dimension, at);
+    dimension.playSound("random.splash", at, { volume: 2, pitch: 0.6 });
+}
 
 // id -> {entity, x, y, z, still}. Solo echan humo en movimiento;
 // quietas se olvidan para no apilar humo en el suelo.
@@ -73,10 +90,7 @@ function slugImpact(dimension, loc, bullet, prevX, prevZ) {
     }
 
     // Polvo del impacto
-    try {
-        dimension.spawnParticle("udaw:gun_smoke", { x: cx + 0.5, y: cy + 0.5, z: cz + 0.5 });
-        dimension.spawnParticle("udaw:gun_smoke", { x: cx + 0.5, y: cy + 1, z: cz + 0.5 });
-    } catch (_) {}
+    impactDust(dimension, { x: cx + 0.5, y: cy + 0.5, z: cz + 0.5 });
 
     // Parche esteril 3x4: 3x3 + una fila extra en la direccion de llegada
     let fx = 0;
@@ -125,10 +139,7 @@ try {
         if (!BULLET_IDS.has(ev.entity.typeId)) return;
         try {
             const l = ev.entity.location;
-            bullets.set(ev.entity.id, { entity: ev.entity, x: l.x, y: l.y, z: l.z, still: 0 });
-            if (ev.entity.typeId === "udaw:cannonbullet") {
-                console.warn("[slug] tracked " + ev.entity.id);
-            }
+            bullets.set(ev.entity.id, { entity: ev.entity, x: l.x, y: l.y, z: l.z, still: 0, splashed: !CANNONBALLS.has(ev.entity.typeId) });
         } catch (_) {}
     });
 } catch (error) {
@@ -157,7 +168,6 @@ system.runInterval(() => {
                 let cratered = true;
                 try { cratered = rec.entity.hasTag("udaw:cratered"); } catch (_) {}
                 if (isSlug && !cratered) {
-                    console.warn("[slug] IMPACTO en " + Math.floor(loc.x) + "," + Math.floor(loc.y) + "," + Math.floor(loc.z));
                     slugImpact(rec.entity.dimension, loc, rec.entity, rec.x, rec.z);
                 }
             }
@@ -168,6 +178,8 @@ system.runInterval(() => {
             if (rec.still > 5) bullets.delete(id);
             continue;
         }
+
+        if (!rec.splashed) { try { splash(rec, dx, dy, dz); } catch (_) {} }
 
         rec.x = loc.x;
         rec.y = loc.y;

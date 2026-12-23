@@ -1,4 +1,5 @@
-import { world, system, Player, GameMode } from "@minecraft/server";
+import { world, system, Player, GameMode, MolangVariableMap } from "@minecraft/server";
+import { cannonBlast, woodSplinters } from "../fx.js";
 import { t, raw } from "../i18n.js";
 
 // ───────────────────────── Configuración ─────────────────────────
@@ -41,18 +42,32 @@ const PAD_SPOTS = [
 const PAD_HALF = 2.4;
 
 // Cañones
-const CANNON_OFFSETS = [4, 0, -4];   // posición de cada cañón a lo largo del barco (proa → popa)
+const CANNON_OFFSETS = [-0.06, -2.31, -4.44]; // posición de cada cañón a lo largo del barco (proa → popa), medida en el modelo
 const SIDE_OFFSET = 3.8;
-const DECK_Y = 2.4;
-const SALVO_GAP = 4;                 // ticks entre cañón y cañón (andanada en ola)
+const DECK_Y = 1.5;
+// Ticks entre cañón y cañón. Tras un golpe, una entidad ignora otro igual durante
+// 10 ticks: con 11 pueden contar las tres balas del jugador.
+const SALVO_GAP = 11;
+const HOSTILE_SALVO_GAP = 4;
 const ANIM_DELAY = 4;                // ticks entre la animación y el primer disparo
 const RELOAD = 240;                  // recarga por costado, en ticks
+const CREW_RELOAD = 0.15;            // cada jugador de más a bordo la acorta un 15 %...
+const CREW_RELOAD_MAX = 3;           // ...hasta tres
+const AIM_LIMIT = Math.cos((65 * Math.PI) / 180); // más allá no hay costado al que apuntar
 const BULLET_SPEED = 2.5;
 const BULLET_GRAVITY = 0.05;         // gravedad de tu bala (blocks/tick²). Pon 0 si no cae
 const ARC_YAW = (40 * Math.PI) / 180;      // cuánto puede girar cada cañón hacia proa o popa
 const PITCH_MIN = (-12 * Math.PI) / 180;
 const PITCH_MAX = (45 * Math.PI) / 180;
 const AIM_RANGE = 120;
+const HUD_INTERVAL = 10;
+const MESSAGE_TIME = 30;             // ticks que un aviso tapa el indicador
+const SHIP_HEALTH = 400;
+const REPAIR_AMOUNT = 20;            // vida por cada tablón, lingote o lana
+const REPAIR_GAP = 5;
+const DAMAGED = 0.5;                 // por debajo echa humo
+const CRITICAL = 0.25;               // por debajo arde y navega más lento
+const CRITICAL_SPEED = 0.7;
 const RECOIL = 0.02;
 const SIDE_ANIM = { 1: "animation.ship.shoot_lf", "-1": "animation.ship.shoot_rh" }; // +1 = costado izquierdo; cámbialos si salen invertidos
 const SIDE_NAME = { 1: "udaw.ship.side.port", "-1": "udaw.ship.side.starboard" };
@@ -119,6 +134,16 @@ function pilotOf(ship) {
     }
 }
 
+function ridersOf(ship) {
+    try {
+        return ship.getComponent("minecraft:rideable")?.getRiders() ?? [];
+    } catch (_) {
+        return [];
+    }
+}
+
+const playersAboard = (ship) => ridersOf(ship).filter((rider) => rider instanceof Player);
+
 function readInput(player) {
     try {
         const move = player.inputInfo?.getMovementVector?.();
@@ -135,7 +160,7 @@ function readInput(player) {
 function register(ship) {
     let s = ships.get(ship.id);
     if (!s) {
-        s = { ship, dim: ship.dimension, turn: 0, moving: undefined, pads: {}, last: {}, reload: {}, invalid: 0, target: undefined, freeCrew: [], hostileSide: 1 };
+        s = { ship, dim: ship.dimension, turn: 0, moving: undefined, pads: {}, last: {}, reload: {}, invalid: 0, target: undefined, freeCrew: [], hostileSide: 1, targetUntil: 0, quietUntil: 0, repairAt: 0, hull: 1 };
         ships.set(ship.id, s);
     } else if (!isAlive(s.ship)) {
         s.ship = ship;
@@ -207,8 +232,12 @@ function nearestTargetShip(ship) {
 
 function hostileInput(s) {
     const ship = s.ship;
-    const target = nearestTargetShip(ship);
-    s.target = target;
+    // Buscar objetivo recorre las entidades cercanas: basta una vez por segundo
+    if (system.currentTick >= s.targetUntil || !isAlive(s.target)) {
+        s.target = nearestTargetShip(ship);
+        s.targetUntil = system.currentTick + 20;
+    }
+    const target = s.target;
     if (!target) return { throttle: 0, steer: 0 };
 
     const dx = target.location.x - ship.location.x;
@@ -245,10 +274,10 @@ function hostileFire(s, target) {
 
     const aim = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
     try { ship.playAnimation(SIDE_ANIM[side]); } catch (_) {}
-    CANNON_OFFSETS.forEach((offset, i) => {
+    CANNON_OFFSETS.forEach((_, i) => {
         system.runTimeout(() => {
-            try { shoot(ship, ship, side, offset, aim, HOSTILE_BULLET_ID); } catch (_) {}
-        }, ANIM_DELAY + i * SALVO_GAP);
+            try { shoot(ship, ship, side, i, aim, HOSTILE_BULLET_ID); } catch (_) {}
+        }, ANIM_DELAY + i * HOSTILE_SALVO_GAP);
     });
 }
 
@@ -370,6 +399,7 @@ function drive(s) {
         const vel = ship.getVelocity();
         const speed = Math.hypot(vel.x, vel.z);
 
+        const maxSpeed = MAX_SPEED * (ship.typeId === SHIP_ID && s.hull <= CRITICAL ? CRITICAL_SPEED : 1);
         const ratio = Math.min(1, speed / MAX_SPEED);
         const turnScale = ship.typeId === HOSTILE_SHIP_ID ? HOSTILE_TURN_SCALE : 1;
         const targetTurn = input.steer * (TURN_REST + (TURN_FULL - TURN_REST) * ratio) * turnScale;
@@ -386,7 +416,7 @@ function drive(s) {
         const latZ = vel.z - fwd * f.z;
 
         let targetFwd;
-        if (input.throttle > 0) targetFwd = Math.min(MAX_SPEED, fwd + ACCEL);
+        if (input.throttle > 0) targetFwd = Math.min(maxSpeed, fwd + ACCEL);
         else if (input.throttle < 0) targetFwd = Math.max(-MAX_REVERSE, fwd - ACCEL);
         else targetFwd = fwd * COAST_DRAG;
 
@@ -541,8 +571,11 @@ function scan() {
 }
 
 // ───────────────────────── Cañones ─────────────────────────
+// Devuelve el punto al que mira y, si hay una entidad, esa entidad.
 function aimPoint(player, ship) {
     const dim = player.dimension;
+    const aboard = new Set(ridersOf(ship).map((r) => r.id));
+    let entity;
     const eye = player.getHeadLocation();
     const view = player.getViewDirection();
     let dist = AIM_RANGE;
@@ -558,15 +591,25 @@ function aimPoint(player, ship) {
     try {
         for (const h of dim.getEntitiesFromRay(eye, view, { maxDistance: dist })) {
             const e = h.entity;
-            if (e.id === player.id || e.id === ship.id) continue;
+            if (e.id === player.id || e.id === ship.id || aboard.has(e.id)) continue;
             if (e.typeId === DECK_ID || e.typeId === BULLET_ID) continue;
             dist = Math.min(dist, h.distance);
-
+            entity = e;
             break;
         }
     } catch (_) {}
 
-    return { x: eye.x + view.x * dist, y: eye.y + view.y * dist, z: eye.z + view.z * dist };
+    const point = { x: eye.x + view.x * dist, y: eye.y + view.y * dist, z: eye.z + view.z * dist };
+    if (!entity) return { point };
+    const at = entity.location;
+    return { point, entity, offset: { x: point.x - at.x, y: point.y - at.y, z: point.z - at.z } };
+}
+
+// La andanada dura un segundo: si se apuntó a algo, los cañones lo siguen.
+function currentAim(aim) {
+    if (!aim.entity || !isAlive(aim.entity)) return aim.point;
+    const at = aim.entity.location;
+    return { x: at.x + aim.offset.x, y: at.y + aim.offset.y, z: at.z + aim.offset.z };
 }
 
 // Dirección del disparo: limitada al arco del costado y con la elevación necesaria
@@ -598,55 +641,89 @@ function shotVelocity(pos, aim, sv) {
     return { x: hx * cp * v, y: Math.sin(pitch) * v, z: hz * cp * v };
 }
 
-function shoot(ship, shooter, side, offset, aim, bulletId = BULLET_ID) {
-    if (!isAlive(ship)) return;
+// La bala hereda la velocidad del barco. Se apunta a donde estaría el blanco
+// visto desde cubierta, para que esa deriva la lleve al sitio.
+function compensatedShot(pos, aim, sv, drift) {
+    let vel = shotVelocity(pos, aim, sv);
+    for (let i = 0; i < 2; i++) {
+        const t = Math.min(100, Math.hypot(aim.x - pos.x, aim.z - pos.z) / Math.max(0.1, Math.hypot(vel.x + drift.x, vel.z + drift.z)));
+        vel = shotVelocity(pos, { x: aim.x - drift.x * t, y: aim.y, z: aim.z - drift.z * t }, sv);
+    }
+    return { x: vel.x + drift.x, y: vel.y, z: vel.z + drift.z };
+}
 
+function cannonAt(ship, side, index) {
     const f = forwardOf(ship);
     const sv = { x: f.z * side, z: -f.x * side };
     const base = ship.location;
-    const dim = ship.dimension;
+    const offset = CANNON_OFFSETS[index];
     const pos = {
         x: base.x + f.x * offset + sv.x * SIDE_OFFSET,
         y: base.y + DECK_Y,
         z: base.z + f.z * offset + sv.z * SIDE_OFFSET
     };
+    return { pos, sv };
+}
 
-    const vel = shotVelocity(pos, aim, sv);
-    const sh = ship.getVelocity();
+function shoot(ship, shooter, side, index, aim, bulletId = BULLET_ID) {
+    if (!isAlive(ship)) return;
+
+    const dim = ship.dimension;
+    const { pos, sv } = cannonAt(ship, side, index);
+    const vel = compensatedShot(pos, aim, sv, ship.getVelocity());
 
     try {
         const bullet = dim.spawnEntity(bulletId, pos);
-        bullet.applyImpulse({ x: vel.x + sh.x, y: vel.y, z: vel.z + sh.z });
+        bullet.applyImpulse(vel);
         try { bullet.getComponent("minecraft:projectile").owner = shooter; } catch (_) {}
     } catch (_) {}
 
     try { dim.playSound("cannonshoot", pos, { volume: 2.5, pitch: 0.6 + Math.random() * 0.2 }); } catch (_) {}
     const muzzle = { x: pos.x + sv.x * 1.2, y: pos.y + 0.2, z: pos.z + sv.z * 1.2 };
-    try { dim.spawnParticle("minecraft:large_explosion", muzzle); } catch (_) {}
-    try { dim.spawnParticle("minecraft:basic_smoke_particle", muzzle); } catch (_) {}
+    cannonBlast(dim, muzzle, { x: vel.x / BULLET_SPEED, y: vel.y / BULLET_SPEED, z: vel.z / BULLET_SPEED });
+    const cannon = `cannon_${side > 0 ? "l" : "r"}${index + 1}`;
+    // Controlador propio: el retroceso no corta el balanceo del casco
+    try { ship.playAnimation(`animation.ship.${cannon}`, { controller: `udaw.${cannon}` }); } catch (_) {}
     try { ship.applyImpulse({ x: -sv.x * RECOIL, y: 0, z: -sv.z * RECOIL }); } catch (_) {}
 }
 
 
+// El costado hacia el que mira el jugador, o 0 si mira a proa o a popa.
+function sideOf(ship, player) {
+    const view = player.getViewDirection();
+    const f = forwardOf(ship);
+    const flat = Math.hypot(view.x, view.z);
+    if (flat < 0.05) return 0;
+    const across = (view.x * f.z - view.z * f.x) / flat;
+    if (Math.abs(across) < AIM_LIMIT) return 0;
+    return across > 0 ? 1 : -1;
+}
 
+function notify(s, players, text) {
+    s.quietUntil = system.currentTick + MESSAGE_TIME;
+    for (const player of players) {
+        try { player.onScreenDisplay.setActionBar(text); } catch (_) {}
+    }
+}
+
+/** Dispara el piloto o cualquier jugador sentado a bordo. */
 function fire(s, player) {
     const ship = s.ship;
-    if (!canPilot(ship, player)) {
-        player.onScreenDisplay.setActionBar(t("udaw.ship.not_owner"));
+    if (pilotOf(ship)?.id === player.id && !canPilot(ship, player)) {
+        notify(s, [player], t("udaw.ship.not_owner"));
         return;
     }
 
     const now = system.currentTick;
-    const view = player.getViewDirection();
-    const f = forwardOf(ship);
-
-    // El costado que dispara es hacia donde mira el jugador
-    const side = view.x * f.z - view.z * f.x >= 0 ? 1 : -1;
-
+    const side = sideOf(ship, player);
+    if (side === 0) {
+        notify(s, [player], t("udaw.ship.aim_side"));
+        return;
+    }
 
     const readyAt = s.reload[side] ?? 0;
     if (now < readyAt) {
-        player.onScreenDisplay.setActionBar(raw(
+        notify(s, [player], raw(
             { text: "§7" },
             { translate: "udaw.ship.reloading" },
             { text: " " },
@@ -656,10 +733,12 @@ function fire(s, player) {
         ));
         return;
     }
-    s.reload[side] = now + RELOAD;
+    const crew = playersAboard(ship);
+    const helpers = clamp(crew.length - 1, 0, CREW_RELOAD_MAX);
+    s.reload[side] = now + Math.round(RELOAD * (1 - CREW_RELOAD * helpers));
 
     const aim = aimPoint(player, ship);
-    player.onScreenDisplay.setActionBar(raw(
+    notify(s, crew, raw(
         { text: "§6" },
         { translate: "udaw.ship.fire" },
         { text: " " },
@@ -668,11 +747,127 @@ function fire(s, player) {
     ));
     try { ship.playAnimation(SIDE_ANIM[side]); } catch (_) {}
 
-    CANNON_OFFSETS.forEach((offset, i) => {
+    CANNON_OFFSETS.forEach((_, i) => {
         system.runTimeout(() => {
-            try { shoot(ship, player, side, offset, aim, BULLET_ID); } catch (_) {}
+            try { shoot(ship, player, side, i, currentAim(aim), BULLET_ID); } catch (_) {}
+            for (const p of crew) {
+                try { p.runCommand("camerashake add @s 0.5 0.25 rotational"); } catch (_) {}
+            }
         }, ANIM_DELAY + i * SALVO_GAP);
     });
+}
+
+// ───────────────────────── Indicador y mira ─────────────────────────
+function holdsFlint(player) {
+    try {
+        return player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex)?.typeId === FLINT_ITEM;
+    } catch (_) {
+        return false;
+    }
+}
+
+function sideStatus(s, side, now) {
+    const left = (s.reload[side] ?? 0) - now;
+    return left > 0
+        ? [{ text: "§c" }, { translate: SIDE_NAME[side] }, { text: ` ${(left / 20).toFixed(1)} s` }]
+        : [{ text: "§a" }, { translate: SIDE_NAME[side] }, { text: " " }, { translate: "udaw.ship.ready" }];
+}
+
+// Trayectoria del cañón central; solo la ve quien apunta.
+function previewShot(ship, player, side) {
+    const { pos, sv } = cannonAt(ship, side, 1);
+    const aim = aimPoint(player, ship).point;
+    const vel = compensatedShot(pos, aim, sv, ship.getVelocity());
+    const flight = clamp(Math.hypot(aim.x - pos.x, aim.z - pos.z) / Math.max(0.1, Math.hypot(vel.x, vel.z)), 1, 60);
+    const dots = 10;
+    for (let i = 1; i <= dots; i++) {
+        const n = (flight * i) / dots;
+        const vars = new MolangVariableMap();
+        vars.setFloat("variable.size", i === dots ? 0.6 : 0.12 + 0.02 * i);
+        player.spawnParticle("udaw:aim_arc", {
+            x: pos.x + vel.x * n,
+            y: pos.y + vel.y * n - (BULLET_GRAVITY * n * n) / 2,
+            z: pos.z + vel.z * n
+        }, vars);
+    }
+}
+
+function updateHud(s) {
+    const ship = s.ship;
+    const crew = playersAboard(ship);
+    if (!crew.length) return;
+    const now = system.currentTick;
+    const pilot = pilotOf(ship);
+    const text = now < s.quietUntil ? undefined : raw(
+        ...sideStatus(s, 1, now),
+        { text: " §7| §f" },
+        { translate: "udaw.ship.hull" },
+        { text: ` ${s.hull <= CRITICAL ? "§c" : s.hull <= DAMAGED ? "§e" : "§a"}${Math.ceil(s.hull * 100)}% §7| ` },
+        ...sideStatus(s, -1, now),
+    );
+    for (const player of crew) {
+        const aiming = holdsFlint(player);
+        if (text && (aiming || player.id === pilot?.id)) {
+            try { player.onScreenDisplay.setActionBar(text); } catch (_) {}
+        }
+        if (!aiming) continue;
+        try {
+            const side = sideOf(ship, player);
+            if (side !== 0 && now >= (s.reload[side] ?? 0)) previewShot(ship, player, side);
+        } catch (_) {}
+    }
+}
+
+// ───────────────────────── Casco ─────────────────────────
+// Vida útil de 0 a 1. El barco saqueador se rinde al llegar a HOSTILE_CRIPPLE.
+function hullOf(ship) {
+    try {
+        const health = ship.getComponent("minecraft:health")?.currentValue;
+        if (typeof health !== "number") return 1;
+        const floor = ship.typeId === HOSTILE_SHIP_ID ? HOSTILE_CRIPPLE : 0;
+        return clamp((health - floor) / (SHIP_HEALTH - floor), 0, 1);
+    } catch (_) {
+        return 1;
+    }
+}
+
+function updateHull(s) {
+    s.hull = hullOf(s.ship);
+    if (s.hull > DAMAGED) return;
+    const f = forwardOf(s.ship);
+    const at = s.ship.location;
+    const along = Math.random() * 8 - 4;
+    const smoke = { x: at.x + f.x * along, y: at.y + 2.6, z: at.z + f.z * along };
+    try { s.ship.dimension.spawnParticle("udaw:damage_smoke", smoke); } catch (_) {}
+    if (s.hull <= CRITICAL) { try { s.ship.dimension.spawnParticle("udaw:fire", smoke); } catch (_) {} }
+}
+
+const isRepairMaterial = (id) => id === "minecraft:iron_ingot" || id.endsWith("_planks") || id.endsWith("_wool");
+
+/** Repara a flote, un material cada vez. */
+function repairAfloat(player, ship) {
+    if (!isAlive(player) || !isAlive(ship)) return;
+    const s = register(ship);
+    const now = system.currentTick;
+    if (now < s.repairAt) return;
+    const health = ship.getComponent("minecraft:health");
+    const container = player.getComponent("minecraft:inventory")?.container;
+    const item = container?.getItem(player.selectedSlotIndex);
+    if (!health || !item || !isRepairMaterial(item.typeId) || health.currentValue >= health.effectiveMax) return;
+    s.repairAt = now + REPAIR_GAP;
+
+    if (player.getGameMode() !== GameMode.Creative) {
+        if (item.amount > 1) {
+            item.amount -= 1;
+            container.setItem(player.selectedSlotIndex, item);
+        } else {
+            container.setItem(player.selectedSlotIndex, undefined);
+        }
+    }
+    health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + REPAIR_AMOUNT));
+    s.hull = hullOf(ship);
+    try { ship.dimension.playSound("dig.wood", player.location, { pitch: 0.8 }); } catch (_) {}
+    notify(s, [player], raw({ translate: "udaw.ship.repaired" }, { text: ` ${Math.ceil(s.hull * 100)}%` }));
 }
 
 // ───────────────────────── Bucles y eventos ─────────────────────────
@@ -701,6 +896,47 @@ system.runInterval(() => {
         try { updatePads(s); } catch (_) {}
     }
 }, 1);
+
+system.runInterval(() => {
+    for (const s of ships.values()) {
+        if (!isAlive(s.ship) || s.ship.typeId !== SHIP_ID) continue;
+        try { updateHud(s); } catch (_) {}
+    }
+}, HUD_INTERVAL);
+
+system.runInterval(() => {
+    for (const s of ships.values()) {
+        if (isAlive(s.ship)) updateHull(s);
+    }
+}, 20);
+
+try {
+    world.afterEvents.projectileHitEntity.subscribe((event) => {
+        const ship = event.getEntityHit()?.entity;
+        if (!ship || !SHIP_IDS.has(ship.typeId)) return;
+        const v = event.hitVector;
+        const length = Math.hypot(v.x, v.y, v.z) || 1;
+        // Las astillas saltan hacia donde vino la bala
+        woodSplinters(event.dimension, event.location, { x: -v.x / length, y: 0.4, z: -v.z / length });
+    });
+} catch (error) {
+    console.warn(`[event] Could not subscribe to world.projectileHitEntity: ${error}`);
+}
+
+try {
+    world.beforeEvents.playerInteractWithEntity.subscribe((event) => {
+        const { player, target, itemStack } = event;
+        if (target?.typeId !== SHIP_ID || !itemStack || !isRepairMaterial(itemStack.typeId)) return;
+        // Con el casco entero, el material no impide subir a bordo
+        if (hullOf(target) >= 1) return;
+        event.cancel = true;
+        system.run(() => {
+            try { repairAfloat(player, target); } catch (_) {}
+        });
+    });
+} catch (error) {
+    console.warn(`[event] Could not subscribe to world.playerInteractWithEntity: ${error}`);
+}
 
 try {
     world.afterEvents.entitySpawn.subscribe((event) => {
@@ -735,14 +971,14 @@ try {
     world.afterEvents.entityHurt.subscribe((event) => {
         const ship = event.hurtEntity;
         if (!ship || ship.typeId !== HOSTILE_SHIP_ID) return;
-    
+
         let health;
         try { health = ship.getComponent("minecraft:health")?.currentValue; } catch (_) {}
         if (typeof health === "number" && health > 0 && health <= HOSTILE_CRIPPLE) {
             cripple(ship);
             return;
         }
-    
+
         const attacker = event.damageSource?.damagingEntity;
         if (attacker instanceof Player && typeof health === "number") {
             try {
@@ -750,7 +986,7 @@ try {
                     { text: "§c" },
                     { translate: "udaw.ship.hostile_hp" },
                     { text: " " },
-                    { text: `${Math.ceil((health / 400) * 100)}%` },
+                    { text: `${Math.ceil(hullOf(ship) * 100)}%` },
                 ));
             } catch (_) {}
         }
@@ -765,17 +1001,16 @@ try {
         const item = event.itemStack;
         if (!(player instanceof Player)) return;
         if (!item || item.typeId !== FLINT_ITEM) return;
-    
+
         let ship;
         try {
             ship = player.getComponent("minecraft:riding")?.entityRidingOn;
         } catch (_) {
             return;
         }
-    
+
         if (!ship || ship.typeId !== SHIP_ID) return;
-        if (pilotOf(ship)?.id !== player.id) return;
-    
+
         fire(register(ship), player);
     });
 } catch (error) {

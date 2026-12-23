@@ -11,6 +11,22 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Barco: andanadas, tripulacion y modelo
+- **Tripulacion util**: cualquier jugador sentado a bordo dispara el costado al que mira con el mechero, y cada jugador de mas acorta la recarga un 15 % (hasta tres).
+- **Punteria**: se compensa la velocidad del barco (a toda vela el tiro se iba 8 bloques), los cañones siguen al blanco durante la andanada y los pasajeros ya no tapan la mira.
+- Mirando a proa o a popa ya no se gasta la andanada: avisa de que hay que mirar a un costado.
+- Las balas salen de los cañones del modelo, y cada cañon tiene su retroceso.
+- Las balas del jugador salen cada 11 ticks (antes 4), para que un golpe no anule al siguiente.
+- Indicador de babor, casco y estribor, y trayectoria visible para quien apunta con el mechero.
+- El casco se repara a flote con tablones, hierro o lana (+20 de vida por unidad). Por debajo del 50 % echa humo; por debajo del 25 % arde y navega un 30 % mas lento.
+- La vida del barco saqueador se muestra de 100 a 0 (antes se rendia al 35 %).
+- **Modelo**: de 10.238 a 2.855 poligonos y textura de 1024x512 a 512x256, con el mismo aspecto.
+
+### Particulas de polvora, fuego e impacto
+- Humo de arma, nube de cañon, estela de bala, humo de casco, polvo, salpicadura, llamarada, goteo de fuego, chispas, destello y astillas: cada una se mueve a su manera y comparten texturas ya existentes. `scripts/fx.js` las lanza con direccion.
+- **Arreglado**: `udaw:fire` era un emisor en bucle que no terminaba nunca, y las balas incendiarias soltaban uno cada 4 ticks.
+- `udaw:gun_smoke` duraba 30 segundos; ahora, unos 2.
+
 ### Minero, lenador y constructor: mucha menos carga
 - **Los tres comparten un solo sistema**: `scripts/entities/siege_zombies.js` sustituye a `zombie_miner.js` y `zombiewc.js`, y `scripts/siege.js` se reescribe con un A* comun.
 - La ruta calculada **se reutiliza** varios pasos: antes se tiraba entera despues de romper o poner un solo bloque.

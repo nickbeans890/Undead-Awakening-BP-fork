@@ -1,3 +1,4 @@
+import { cannonBlast } from "../fx.js";
 import { world, system } from "@minecraft/server";
 import { VECTOR } from "../globalVar/mathUtils.js";
 
@@ -82,9 +83,7 @@ function fireVolley(cannon) {
     cannon.playAnimation(ANIM_ALL);
 
     dim.playSound("cannonshoot", muzzle, { volume: 2.0 });
-    dim.spawnParticle("minecraft:large_explosion", muzzle);
-    dim.spawnParticle("udaw:gun_smoke", muzzle);
-    dim.spawnParticle("udaw:gun_smoke", muzzle);
+    cannonBlast(dim, muzzle, aimDir);
 }
 
 try {

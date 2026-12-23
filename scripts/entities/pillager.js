@@ -1,3 +1,4 @@
+import { gunBlast } from "../fx.js";
 import { world, system } from "@minecraft/server";
 
 const VANILLA_PILLAGER   = "minecraft:pillager";
@@ -66,11 +67,7 @@ try {
                     owner.runCommand(`playsound flintlockshoot @a[r=60] ${muzzlePos.x} ${muzzlePos.y} ${muzzlePos.z} 1.0 1.0`);
     
                     // Particulas — mismas que la pistola del jugador
-                    dim.spawnParticle("minecraft:large_explosion", muzzlePos);
-                    dim.spawnParticle("udaw:gun_smoke", muzzlePos);
-                    dim.spawnParticle("udaw:gun_smoke", muzzlePos);
-                    dim.spawnParticle("minecraft:basic_flame_particle", muzzlePos);
-                    dim.spawnParticle("minecraft:basic_flame_particle", muzzlePos);
+                    gunBlast(dim, muzzlePos, { x: -Math.sin(rad), y: 0, z: Math.cos(rad) });
                 } catch (_) {}
             });
         }

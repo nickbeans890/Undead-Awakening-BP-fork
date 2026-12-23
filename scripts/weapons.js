@@ -1,3 +1,4 @@
+import { gunBlast } from "./fx.js";
 import { EntityEquippableComponent, EntityHealthComponent, EntityInventoryComponent, EquipmentSlot, GameMode, ItemDurabilityComponent, ItemEnchantableComponent, ItemStack, system, world } from "@minecraft/server";
 import { shootCommon, hasHeavyChestplate } from "./globalVar/u.js";
 import { t, raw } from "./i18n.js";
@@ -317,7 +318,7 @@ function stopReloadSound(player, soundId) {
 
 /* ================= PARTICULAS Y SHAKE ================= */
 
-function spawnMuzzleEffects(player, shootSound) {
+function spawnMuzzleEffects(player, shootSound, fiery = false) {
     const rot = player.getRotation();
     const rad = (rot.y * Math.PI) / 180;
     const muzzle = {
@@ -329,12 +330,7 @@ function spawnMuzzleEffects(player, shootSound) {
     if (shootSound !== "flintlockshoot") {
         dim.playSound(shootSound, player.location, { volume: 5, maxDistance: 1000 });
     }
-    dim.spawnParticle("minecraft:large_explosion", muzzle);
-    dim.spawnParticle("udaw:gun_smoke", muzzle);
-    dim.spawnParticle("udaw:gun_smoke", muzzle);
-    dim.spawnParticle("minecraft:basic_flame_particle", muzzle);
-    dim.spawnParticle("minecraft:basic_flame_particle", muzzle);
-    dim.spawnParticle("minecraft:evaporation_manual", muzzle);
+    gunBlast(dim, muzzle, player.getViewDirection(), fiery);
 }
 
 /* ================= ESTADO ================= */
@@ -762,13 +758,8 @@ try {
                 if (!mainhand || !item) return;
                 if (item.typeId !== "udaw:hand_cannon_loaded_oil") return;
     
-                spawnMuzzleEffects(source, "arquebusshot");
-                // extra flame en boca para modo aceite
-                try { source.dimension.spawnParticle("udaw:fire", {
-                    x: source.location.x,
-                    y: source.location.y + 1.4,
-                    z: source.location.z
-                }); } catch (_) {}
+                // el modo aceite escupe una llamarada en vez de chispas
+                spawnMuzzleEffects(source, "arquebusshot", true);
                 source.runCommand("camerashake add @s 0.9 0.25 rotational");
                 // 5 proyectiles udaw:bullet3 con 5 grados, catch_fire true, trail udaw:fire via bullet_trail.js
                 shootCommon(source, "udaw:bullet3", 5, 5);

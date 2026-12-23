@@ -1,6 +1,7 @@
 import { EntityEquippableComponent, EntityHealthComponent, EntityInventoryComponent, EquipmentSlot, GameMode, ItemDurabilityComponent, ItemEnchantableComponent, ItemStack, system, world } from "@minecraft/server";
 import { shootCommon, hasHeavyChestplate } from "./globalVar/u.js";
 import { t, raw } from "./i18n.js";
+import { startReloadPose, endReloadPose } from "./arm_pose.js";
 
 const AMMO_ITEM      = "minecraft:iron_nugget";
 const HAND_CANNON_NUGGET = "minecraft:iron_nugget";
@@ -281,7 +282,7 @@ function convertItem(from, toId) {
 function startReloadSound(player, soundId, watchItemId) {
     const pid = player.id;
     const key = reloadKey(player, soundId);
-    if (reloadingNow.has(key)) return;
+    if (reloadingNow.has(key)) return false;
     reloadingNow.add(key);
     player.dimension.playSound(soundId, player.location);
 
@@ -301,6 +302,7 @@ function startReloadSound(player, soundId, watchItemId) {
         }
     }, 5);
     reloadWatchers.set(key, watchId);
+    return true;
 }
 
 function stopReloadSound(player, soundId) {
@@ -388,6 +390,7 @@ try {
     
                 const loaded = convertItem(item, "udaw:arcabuz_loaded");
                 mainhand.setItem(loaded);
+                endReloadPose(source, "udaw:arcabuz_loaded");
     
                 const id = source.id;
                 loadedPlayers[id] = true;
@@ -404,8 +407,9 @@ try {
                 if (!hasItem(source, AMMO_ITEM)) {
                     mainhand.setItem(convertItem(item, "udaw:arcabuz_unusable"));
                 } else {
-                    startReloadSound(source, "reload3", "udaw:arcabuz");
-                    try { source.playAnimation("animation.humanoid.crossbow_hold", { blendOutTime: 0.2, stopExpression: "1" }); } catch (_) {}
+                    // Los brazos arrancan con el sonido: la animacion esta hecha
+                    // sobre los tiempos de reload3.
+                    if (startReloadSound(source, "reload3", "udaw:arcabuz")) startReloadPose(source, "udaw:arcabuz");
                 }
             }
         });
@@ -480,7 +484,6 @@ try {
                     mainhand.setItem(convertItem(item, "udaw:flintlockgun_unusable"));
                 } else {
                     startReloadSound(source, "reload2", "udaw:flintlockgun");
-                    try { source.playAnimation("animation.humanoid.crossbow_hold", { blendOutTime: 0.2, stopExpression: "1" }); } catch (_) {}
                 }
             }
         });
@@ -660,7 +663,6 @@ try {
                     { translate: "udaw.weapon.reloading" },
                 ));
                 startReloadSound(source, "reload1", "udaw:hand_cannon");
-                try { source.playAnimation("animation.humanoid.crossbow_hold", { blendOutTime: 0.2, stopExpression: "1" }); } catch (_) {}
             }
         });
     
@@ -720,7 +722,6 @@ try {
                     { translate: "udaw.weapon.reloading" },
                 ));
                 startReloadSound(source, "reload4", "udaw:hand_cannon_oil");
-                try { source.playAnimation("animation.humanoid.crossbow_hold", { blendOutTime: 0.2, stopExpression: "1" }); } catch (_) {}
             }
         });
     
@@ -917,6 +918,7 @@ try {
     
         if (typeId === "udaw:arcabuz") {
             stopReloadSound(player, "reload3");
+            endReloadPose(player, "udaw:arcabuz");
         } else if (typeId === "udaw:flintlockgun") {
             stopReloadSound(player, "reload2");
         } else if (typeId === "udaw:hand_cannon") {

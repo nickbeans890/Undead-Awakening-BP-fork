@@ -1,49 +1,79 @@
 import { world, system, EntityEquippableComponent, EquipmentSlot } from "@minecraft/server";
 
-const UNLOADED = ["udaw:arcabuz", "udaw:flintlockgun", "udaw:hand_cannon", "udaw:hand_cannon_oil"];
+/**
+ * Pose de los brazos en tercera persona con las armas de fuego.
+ *
+ * - Arma en la mano: pose de sujetarla, que se queda puesta.
+ * - Recarga: weapons.js llama a startReloadPose() a la vez que el sonido y a
+ *   endReloadPose() al terminar o soltar el boton. Mientras dura, el repaso
+ *   de abajo no toca nada, para no reiniciar la animacion.
+ */
+
+const HOLD_LONG = "animation.udaw.arquebus.arm_hold";
+const HOLD_SHORT = "animation.gun.arm_hold";
+const CLEAR = "animation.udaw.arquebus.arm_clear";
+
+// Armas con brazos propios al recargar. Las demas mantienen su pose.
+const RELOAD_ANIM = {
+    "udaw:arcabuz": "animation.udaw.arquebus.arm_reload",
+};
+
+const pose = new Map();      // playerId -> animacion puesta
+const reloading = new Map(); // playerId -> item que se esta recargando
 
 function isGun(id) {
-    return id && (id.startsWith("udaw:arcabuz") || id.startsWith("udaw:flintlockgun") || id.startsWith("udaw:hand_cannon"));
+    return !!id && (id.startsWith("udaw:arcabuz") || id.startsWith("udaw:flintlockgun") || id.startsWith("udaw:hand_cannon"));
 }
 
-function getAnim(id, reloading) {
-    if (id === "udaw:diamond_sable") return "animation.udaw.arquebus.arm_hold";
-    if (id.startsWith("udaw:hand_cannon")) {
-        // Hand cannon usa anim genérica de arcabuz por ahora; se puede crear arm_reload específico luego
-        return reloading ? "animation.udaw.arquebus.arm_reload" : "animation.udaw.arquebus.arm_hold";
-    }
-    if (reloading) {
-        return id.startsWith("udaw:arcabuz")
-            ? "animation.udaw.arquebus.arm_reload"
-            : "animation.gun.arm_reload";
-    }
-    return id.startsWith("udaw:arcabuz")
-        ? "animation.udaw.arquebus.arm_hold"
-        : "animation.gun.arm_hold";
+function holdAnim(id) {
+    return id.startsWith("udaw:flintlockgun") ? HOLD_SHORT : HOLD_LONG;
 }
 
-const STATE = new Map();
+function playHold(player, itemId) {
+    const anim = holdAnim(itemId);
+    player.playAnimation(anim, { nextState: "a", blendOutTime: 9999 });
+    pose.set(player.id, anim);
+}
+
+export function startReloadPose(player, itemId) {
+    const anim = RELOAD_ANIM[itemId];
+    if (!anim) return;
+    try {
+        player.playAnimation(anim, { blendOutTime: 0.1, stopExpression: "query.any_animation_finished" });
+        pose.set(player.id, anim);
+        reloading.set(player.id, itemId);
+    } catch (_) {}
+}
+
+export function endReloadPose(player, itemId) {
+    if (!reloading.delete(player.id)) return;
+    try { playHold(player, itemId); } catch (_) {}
+}
 
 system.runInterval(() => {
     for (const player of world.getPlayers()) {
         try {
-            const equip = player.getComponent(EntityEquippableComponent.componentId);
-            if (!equip) continue;
-            const item = equip.getEquipmentSlot(EquipmentSlot.Mainhand).getItem();
-            if (!item || !isGun(item.typeId)) {
-                if (STATE.get(player.id)) {
-                    player.playAnimation("animation.udaw.arquebus.arm_clear");
-                    STATE.set(player.id, null);
+            const id = player.getComponent(EntityEquippableComponent.componentId)
+                            ?.getEquipmentSlot(EquipmentSlot.Mainhand)?.getItem()?.typeId;
+
+            if (reloading.has(player.id)) {
+                if (reloading.get(player.id) === id) continue;
+                reloading.delete(player.id); // cambio de arma a media recarga
+            }
+
+            if (!isGun(id)) {
+                if (pose.get(player.id)) {
+                    player.playAnimation(CLEAR);
+                    pose.delete(player.id);
                 }
-                continue;
+            } else if (pose.get(player.id) !== holdAnim(id)) {
+                playHold(player, id);
             }
-            const reloading = UNLOADED.includes(item.typeId)
-                && player.getComponent("minecraft:using_item") !== undefined;
-            const anim = getAnim(item.typeId, reloading);
-            if (STATE.get(player.id) !== anim) {
-                player.playAnimation(anim, { nextState: "a", blendOutTime: 9999 });
-                STATE.set(player.id, anim);
-            }
-        } catch (e) {}
+        } catch (_) {}
     }
 }, 10);
+
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    pose.delete(playerId);
+    reloading.delete(playerId);
+});

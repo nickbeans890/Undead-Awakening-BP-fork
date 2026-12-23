@@ -4,6 +4,11 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Arcabuz: recarga sincronizada con el sonido
+- `scripts/arm_pose.js` lanza los brazos de la recarga a la vez que el sonido (`startReloadPose`) y los devuelve a su pose al terminar o soltar el boton (`endReloadPose`).
+- La recarga pasa de 7 s a **7,4 s**: el segundo golpe de la baqueta suena en el 7,12 y antes se cortaba.
+- Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
+
 ### Ragdoll procedural (sustituye a las 9 caidas pre hechas)
 - `scripts/corpse.js` ya no elige una variante de animacion: le da al cliente la **direccion del golpe** (`udaw:corpse_push_yaw`), su **fuerza** (`udaw:corpse_push`) y una **semilla** (`udaw:corpse_seed`), y el Resource Pack simula la caida en Molang. Se retiran `corpse_dir`, `corpse_tilt`, `corpse_yaw_speed` y `corpse_variant`.
 - El zombi cae **en direccion contraria a quien lo mato**: un golpe por la espalda lo tira de bruces y uno lateral, de lado. Las explosiones empujan con mas fuerza.

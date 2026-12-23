@@ -11,6 +11,16 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Nuevo enemigo: Golem zombi (`udaw:zombie_golem`)
+- Un zombi metido en el cascaron de un golem de hierro. 80 de vida, no retrocede con los golpes y sube bloques.
+- **Origen**: si un zombi mata a un golem de hierro, el zombi normal mas cercano se mete dentro y lo levanta. No pasa con otras muertes (lava, caida), asi que no afecta a las granjas de hierro. Los zombis con nombre no se usan.
+- **Balas**: el 65 % rebota sin hacer daño; el resto entra a la mitad y lo aturde 3 s. Aturdido recibe el daño completo. Al levantarse, durante 4 s las balas solo rebotan. Las balas de cañon siempre lo aturden.
+- **Ataques**: puñetazo que lanza por los aires, golpe sismico (se esquiva saltando) y embestida (si choca con un muro se aturde el solo).
+- **Lanza zombis**: agarra a un zombi cercano y lo tira. Si no hay ninguno saca uno de la tierra, 3 veces como maximo en su vida. Aturdirlo o matarlo se lo quita de las manos.
+- **Raid**: 1 en la oleada 5; en modo muerte 1 en la oleada 4 y 2 en la 5. No aparece de forma natural.
+- Da 5 de experiencia y 5 puntos de infeccion por golpe, como el coracero. Suelta hierro, carne podrida y a veces una placa pesada o una amapola.
+- Modelo a tamaño de golem con las texturas originales reutilizadas, 13 animaciones y restos propios al morir.
+
 ### Jinete sin Cabeza: escalones, rivales y cinco ataques
 - **Ya sube bloques**: le faltaba `minecraft:variable_max_auto_step`, y su salto de obstaculos miraba `block.isSolid`, que no existe en la API, asi que nunca saltaba. Si aun asi se queda parado ante un bloque, salta; tambien durante la embestida.
 - **Inmune sin su calabaza**: mientras no la tenga no recibe daño y hay que encontrarla y romperla. Cae siempre en suelo accesible (antes podia quedar en la copa de un arbol) y tambien vale romperla con una explosion.

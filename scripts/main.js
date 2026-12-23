@@ -19,6 +19,7 @@ import "./entities/pillagercannon.js";
 import "./arm_pose.js";
 import "./entities/zombiewarrior.js";
 import "./entities/zombie_cuirassier.js";
+import "./entities/zombie_golem.js";
 import "./weapons.js";
 import "./sable_combat.js";
 import "./entities/spawner2.js";

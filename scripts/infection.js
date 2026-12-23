@@ -145,6 +145,7 @@ function bar(v){
 // coracero, el mas peligroso, da 5.
 const HIT_POINTS = new Map([
     ["udaw:zombie_cuirassier", 5],   // coracero
+    ["udaw:zombie_golem", 5],        // golem
     ["udaw:zombierange", 4],         // arquero
     ["udaw:zombie_lance", 4],        // lanza
     ["udaw:plzombie", 4],            // plaga

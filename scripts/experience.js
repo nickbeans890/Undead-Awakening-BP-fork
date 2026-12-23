@@ -32,6 +32,7 @@ import { resolveAttacker } from "./globalVar/zombies.js";
 const XP_TYPES = new Set([
     "udaw:zombiecomun",
     "udaw:zombie_cuirassier",
+    "udaw:zombie_golem",
     "udaw:zombierange",
     "udaw:zombieminer",
     "udaw:zombie_lance",
@@ -52,7 +53,7 @@ const DONOR = "udaw:xp_donor";
 // La variante que suelta 5 XP fijos (coracero).
 const DONOR_BOSS = "udaw:xp_donor_big";
 // Tipos con cantidad fija.
-const XP_FIXED_TYPES = new Set(["udaw:zombie_cuirassier"]);
+const XP_FIXED_TYPES = new Set(["udaw:zombie_cuirassier", "udaw:zombie_golem"]);
 
 try {
     world.afterEvents.entityDie.subscribe((event) => {

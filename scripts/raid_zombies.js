@@ -1,6 +1,7 @@
 import { world, system, GameMode, EquipmentSlot } from "@minecraft/server";
 import * as MC from "@minecraft/server";
 import { t, tr } from "./i18n.js";
+import { golemEntrance } from "./entities/zombie_golem.js";
 
 const RAID_ITEM_ID = "udaw:raid_bottle";
 const RAID_SCAN_RANGE = 120;
@@ -20,6 +21,7 @@ const PILLAGER_ZOMBIE = "udaw:pillagerzombie";
 const VINDICATOR_ZOMBIE = "udaw:vindicatorzombie";
 const EVOCATOR_ZOMBIE = "udaw:evocatorzombie";
 const ZOMBIE_CUIRASSIER = "udaw:zombie_cuirassier";
+const ZOMBIE_GOLEM = "udaw:zombie_golem";
 
 // Composicion de las oleadas: el NUMERO de zombis no cambia, cambia el TIPO.
 // Cada oleada mete un tipo nuevo y sube la proporcion de los mas peligrosos,
@@ -267,7 +269,8 @@ function applyRaidSpawnEffects(entity, deathModeResistance = false) {
     const apply = () => {
         try {
             if (!isEntityValid(entity)) return;
-            entity.playAnimation(RAID_SPAWN_ANIMATION);
+            // El golem tiene otro esqueleto y su propia salida del suelo
+            if (entity.typeId !== ZOMBIE_GOLEM) entity.playAnimation(RAID_SPAWN_ANIMATION);
         } catch {}
         try {
             if (!isEntityValid(entity)) return;
@@ -277,6 +280,7 @@ function applyRaidSpawnEffects(entity, deathModeResistance = false) {
         } catch {}
     };
     apply();
+    if (entity.typeId === ZOMBIE_GOLEM) golemEntrance(entity, "rise");
     system.runTimeout(apply, 2);
     system.runTimeout(() => {
         try {
@@ -319,7 +323,7 @@ function getWaveCounts(player) {
         2: { infantry: Math.max(12, Math.round(12 * multiplier)), specialists: Math.max(4, Math.round(4 * multiplier)) },
         3: { infantry: Math.max(12, Math.round(12 * multiplier)), specialists: Math.max(6, Math.round(6 * multiplier)), tnt: 1, plZombie: 1 },
         4: { infantry: Math.max(12, Math.round(12 * multiplier)), specialists: Math.max(6, Math.round(6 * multiplier)), tnt: 1, plZombie: 1, elites: Math.max(5, Math.round(5 * multiplier)) },
-        5: { infantry: Math.max(12, Math.round(12 * multiplier)), specialists: Math.max(8, Math.round(8 * multiplier)), tnt: 1, plZombie: 1, cuirassiers: Math.max(2, Math.round(2 * multiplier)) }
+        5: { infantry: Math.max(12, Math.round(12 * multiplier)), specialists: Math.max(8, Math.round(8 * multiplier)), tnt: 1, plZombie: 1, cuirassiers: Math.max(2, Math.round(2 * multiplier)), golems: 1 }
     };
 }
 
@@ -329,8 +333,8 @@ function getDeathWaveCounts(player) {
         1: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(3, Math.round(3 * multiplier)) },
         2: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(5, Math.round(5 * multiplier)), elites: Math.max(3, Math.round(3 * multiplier)) },
         3: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(6, Math.round(6 * multiplier)), elites: Math.max(4, Math.round(4 * multiplier)), cuirassiers: 1 },
-        4: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(8, Math.round(8 * multiplier)), elites: Math.max(6, Math.round(6 * multiplier)), cuirassiers: 3 },
-        5: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(10, Math.round(10 * multiplier)), elites: Math.max(8, Math.round(8 * multiplier)), cuirassiers: 6 },
+        4: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(8, Math.round(8 * multiplier)), elites: Math.max(6, Math.round(6 * multiplier)), cuirassiers: 3, golems: 1 },
+        5: { infantry: Math.max(14, Math.round(14 * multiplier)), specialists: Math.max(10, Math.round(10 * multiplier)), elites: Math.max(8, Math.round(8 * multiplier)), cuirassiers: 6, golems: 2 },
         6: { deathElite: 26 }
     };
 }
@@ -978,6 +982,10 @@ function startWave(player, waveNumber) {
             }
         }
 
+        for (let i = 0; i < (counts.golems || 0); i++) {
+            register(spawnRaidEntity(dimension, base, ZOMBIE_GOLEM, directionVec));
+        }
+
         if (waveNumber === 5) spawnCavalry(1);
         if (waveNumber === 6) spawnCavalry(2);
     } else {
@@ -1014,6 +1022,10 @@ function startWave(player, waveNumber) {
             for (let i = 0; i < counts.cuirassiers; i++) {
                 register(spawnRaidEntity(dimension, base, ZOMBIE_CUIRASSIER, directionVec));
             }
+        }
+
+        for (let i = 0; i < (counts.golems || 0); i++) {
+            register(spawnRaidEntity(dimension, base, ZOMBIE_GOLEM, directionVec));
         }
 
         if (waveNumber === 5) spawnCavalry(1);

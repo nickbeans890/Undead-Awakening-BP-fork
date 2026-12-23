@@ -11,6 +11,11 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Pillagers con cañon: modelo actual
+- Llevan el mismo cañon que `udaw:cannon` en vez del antiguo, con el mismo tamaño y posicion: al separarlos de un golpe ya no cambia de aspecto.
+- Animaciones ajustadas al cañon nuevo: la varita entra por la boca, empujan desde fuera de las ruedas y giran las dos.
+- El disparo sale de la boca del modelo.
+
 ### Barco: andanadas, tripulacion y modelo
 - **Tripulacion util**: cualquier jugador sentado a bordo dispara el costado al que mira con el mechero, y cada jugador de mas acorta la recarga un 15 % (hasta tres).
 - **Punteria**: se compensa la velocidad del barco (a toda vela el tiro se iba 8 bloques), los cañones siguen al blanco durante la andanada y los pasajeros ya no tapan la mira.

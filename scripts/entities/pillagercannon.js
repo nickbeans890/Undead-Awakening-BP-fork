@@ -13,8 +13,8 @@ const CREW_OFFSET = 2.2;
 
 const FAN_SHOTS = 10;
 const FAN_SPREAD = 5;
-const MUZZLE_FORWARD = 2.0;
-const MUZZLE_HEIGHT = 1.5;
+const MUZZLE_FORWARD = 2.2;
+const MUZZLE_HEIGHT = 1.15;
 const TARGET_CENTER_Y = 1.0;
 const SHOT_SPEED = 3;
 

@@ -614,6 +614,7 @@ try {
                 try { source.runCommand(`stopsound @a reload4`); } catch (_) {}
                 const loaded = convertItem(item, "udaw:hand_cannon_loaded");
                 mainhand.setItem(loaded);
+                endReloadPose(source, "udaw:hand_cannon_loaded");
                 const id = source.id;
                 loadedPlayers[id] = true;
                 system.runTimeout(() => { delete loadedPlayers[id]; }, 7);
@@ -663,7 +664,7 @@ try {
                     { text: " §7| " },
                     { translate: "udaw.weapon.reloading" },
                 ));
-                startReloadSound(source, "reload1", "udaw:hand_cannon");
+                if (startReloadSound(source, "reload1", "udaw:hand_cannon")) startReloadPose(source, "udaw:hand_cannon");
             }
         });
     
@@ -682,6 +683,7 @@ try {
                 try { source.runCommand(`stopsound @a reload4`); } catch (_) {}
                 const loaded = convertItem(item, "udaw:hand_cannon_loaded_oil");
                 mainhand.setItem(loaded);
+                endReloadPose(source, "udaw:hand_cannon_loaded_oil");
                 const id = source.id;
                 loadedPlayers[id] = true;
                 system.runTimeout(() => { delete loadedPlayers[id]; }, 7);
@@ -722,7 +724,7 @@ try {
                     { text: " §7| " },
                     { translate: "udaw.weapon.reloading" },
                 ));
-                startReloadSound(source, "reload4", "udaw:hand_cannon_oil");
+                if (startReloadSound(source, "reload4", "udaw:hand_cannon_oil")) startReloadPose(source, "udaw:hand_cannon_oil");
             }
         });
     
@@ -925,6 +927,7 @@ try {
             endReloadPose(player, "udaw:flintlockgun");
         } else if (typeId === "udaw:hand_cannon") {
             stopReloadSound(player, "reload1");
+            endReloadPose(player, "udaw:hand_cannon");
             if (handCannonNormalTimers.has(player.id)) {
                 try { system.clearRun(handCannonNormalTimers.get(player.id)); } catch (_) {}
                 handCannonNormalTimers.delete(player.id);
@@ -932,6 +935,7 @@ try {
             try { updateHandCannonOilTag(player); } catch (_) {}
         } else if (typeId === "udaw:hand_cannon_oil") {
             stopReloadSound(player, "reload4");
+            endReloadPose(player, "udaw:hand_cannon_oil");
             if (handCannonNormalTimers.has(player.id)) {
                 try { system.clearRun(handCannonNormalTimers.get(player.id)); } catch (_) {}
                 handCannonNormalTimers.delete(player.id);

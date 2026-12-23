@@ -13,10 +13,12 @@ const HOLD_LONG = "animation.udaw.arquebus.arm_hold";
 const HOLD_SHORT = "animation.gun.arm_hold";
 const CLEAR = "animation.udaw.arquebus.arm_clear";
 
-// Armas con brazos propios al recargar. Las demas mantienen su pose.
+// Brazos de cada arma al recargar.
 const RELOAD_ANIM = {
     "udaw:arcabuz": "animation.udaw.arquebus.arm_reload",
     "udaw:flintlockgun": "animation.gun.arm_reload",
+    "udaw:hand_cannon": "animation.hand_cannon.arm_reload1",
+    "udaw:hand_cannon_oil": "animation.hand_cannon.arm_reload2",
 };
 
 const pose = new Map();      // playerId -> animacion puesta

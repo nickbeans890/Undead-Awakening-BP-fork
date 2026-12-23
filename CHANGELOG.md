@@ -8,6 +8,7 @@ Todas las versiones relevantes de Undead Awakening.
 - `scripts/arm_pose.js` lanza los brazos de la recarga a la vez que el sonido (`startReloadPose`) y los devuelve a su pose al terminar o soltar el boton (`endReloadPose`).
 - La recarga pasa de 7 s a **7,4 s**: el segundo golpe de la baqueta suena en el 7,12 y antes se cortaba.
 - La flintlock usa el mismo sistema con su propia animacion. Su recarga sigue durando 3 s.
+- El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
 ### Ragdoll procedural (sustituye a las 9 caidas pre hechas)

@@ -1,7 +1,7 @@
 import { world, system } from "@minecraft/server";
 
 const ENTITY_ID    = "udaw:zombietnt";
-const DIMENSIONS   = ["overworld", "nether", "the end"];
+const DIMENSIONS   = ["overworld", "nether", "the_end"];
 
 const explodingEntities = new Set();
 
@@ -44,19 +44,25 @@ function onStopExploding(entity) {
 }
 
 system.runInterval(() => {
+    // Ids vivos de TODAS las dimensiones: si se limpiara dimension a dimension,
+    // el barrido del Nether borraria a los que estan explotando en el
+    // Overworld y el efecto de inicio se repetiria sin parar.
+    const aliveIds = new Set();
+
     for (const dimName of DIMENSIONS) {
         let dimension;
         try { dimension = world.getDimension(dimName); }
         catch (_) { continue; }
 
         let entities;
-        try { entities = dimension.getEntities({ typeId: ENTITY_ID }); }
+        try { entities = dimension.getEntities({ type: ENTITY_ID }); }
         catch (_) { continue; }
 
         for (const entity of entities) {
             try {
                 const id = entity.id;
-                const isExploding  = entity.typeId === ENTITY_ID && entity.hasComponent("minecraft:is_baby");
+                aliveIds.add(id);
+                const isExploding  = entity.hasComponent("minecraft:is_baby");
                 const wasExploding = explodingEntities.has(id);
 
                 if (isExploding && !wasExploding) {
@@ -68,10 +74,9 @@ system.runInterval(() => {
                 }
             } catch (_) {}
         }
+    }
 
-        const aliveIds = new Set(entities.map(e => e.id));
-        for (const id of explodingEntities) {
-            if (!aliveIds.has(id)) explodingEntities.delete(id);
-        }
+    for (const id of explodingEntities) {
+        if (!aliveIds.has(id)) explodingEntities.delete(id);
     }
 }, 2);

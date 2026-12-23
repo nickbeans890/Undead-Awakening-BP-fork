@@ -276,7 +276,7 @@ function updatePeriodicInfection(){
 
             let period=BASE_PERIOD;
             // De noche o en el Nether: el doble de rapido.
-            if(isNight() || player.dimension.id==="nether") period=Math.min(period,FAST_PERIOD);
+            if(isNight() || player.dimension.id==="minecraft:nether") period=Math.min(period,FAST_PERIOD);
             // Con un zombi cerca: el triple de rapido.
             if(zombieCloseTo(player)) period=Math.min(period,CLOSE_PERIOD);
 

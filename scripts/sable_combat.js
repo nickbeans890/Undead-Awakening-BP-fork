@@ -129,6 +129,16 @@ function getHeldItem(player) {
     }
 }
 
+/**
+ * Lo que el tajo puede cortar: solo entidades con vida y que no sean un
+ * cadaver del ragdoll. Los cadaveres tienen componente de vida pero no
+ * reciben dano, asi que gastaban la penetracion del tajo sin hacer nada.
+ */
+function isSlashable(entity) {
+    if (entity.typeId.startsWith("udaw:corpse_")) return false;
+    return !!entity.getComponent(EntityHealthComponent.componentId);
+}
+
 function isSaber(item) {
     return !!item && !!SABER_DAMAGE[item.typeId];
 }
@@ -289,6 +299,7 @@ function applySlashDamage(player, mode) {
                 "minecraft:fireball",
                 "minecraft:snowball",
                 "minecraft:egg",
+                "udaw:ship_deck",
             ],
         });
     } catch (_) {}
@@ -311,11 +322,19 @@ function applySlashDamage(player, mode) {
         if (dist > cfg.close && lateral > cfg.arc) continue;
         if (dy < cfg.minY || dy > cfg.maxY) continue;
 
-        hits.push({ entity, forward });
+        try {
+            if (!isSlashable(entity)) continue;
+        } catch (_) {
+            continue;
+        }
+
+        hits.push({ entity, dist, isBehind: forward < 0 });
     }
 
-    // Primero el mas cercano y luego los que quedan detras (penetracion).
-    hits.sort((a, b) => a.forward - b.forward);
+    // Primero los que estan delante, del mas cercano al mas lejano
+    // (penetracion). Los que quedan a la espalda solo se llevan el tajo si
+    // sobra penetracion.
+    hits.sort((a, b) => (a.isBehind - b.isBehind) || (a.dist - b.dist));
     const targets = hits.slice(0, cfg.pierce);
 
     for (const hit of targets) {

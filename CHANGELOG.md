@@ -11,6 +11,16 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Minero, lenador y constructor: mucha menos carga
+- **Los tres comparten un solo sistema**: `scripts/entities/siege_zombies.js` sustituye a `zombie_miner.js` y `zombiewc.js`, y `scripts/siege.js` se reescribe con un A* comun.
+- La ruta calculada **se reutiliza** varios pasos: antes se tiraba entera despues de romper o poner un solo bloque.
+- Cada tipo de bloque se clasifica una vez y la busqueda trabaja sobre numeros. Si el objetivo esta fuera de la zona de busqueda ya no se agotan todos los nodos.
+- Cada zombi tiene su propio reloj, asi que el trabajo se reparte entre ticks. Sin presa cerca no se mira ningun bloque, y nada se guarda en el mundo (antes, dos propiedades por zombi cada 10 ticks).
+- Se apaga el registro de depuracion de `siege.js`, que escribia en el log en cada paso.
+- **Arreglado**: el constructor solo se registraba con `entitySpawn`; ahora tambien al cargar el chunk o el mundo.
+- **Arreglado**: la hierba, las flores y las antorchas contaban como pared. Ya no los paran.
+- El minero y el lenador ya no trazan rutas por dentro de la lava.
+
 ### Canon de mano: la ultima botella de aceite
 - Recargar con la **ultima botella** ya no convierte el arma en metralla cargada. El canon cargado con aceite conserva su modo hasta disparar; al disparar sin mas botellas vuelve a metralla.
 

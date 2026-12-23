@@ -18,12 +18,13 @@
 //      cuando el zombi muere, para pasarlos al cadaver cuando aparece.
 //   2. Al aparecer el cadaver, le da el impulso de la muerte y escribe las
 //      entity properties que el Resource Pack lee con q.property(...):
+//        udaw:corpse_push_yaw   hacia donde lo empuja el golpe (yaw del mundo)
+//        udaw:corpse_push       fuerza del golpe (0..1)
+//        udaw:corpse_seed       semilla aleatoria (1..999), 0 = sin asignar
 //        udaw:corpse_flap       velocidad actual normalizada (0..1)
-//        udaw:corpse_dir        +1 si el empujon va hacia delante del zombi,
-//                               -1 si va hacia atras, 0 si no hay empujon
-//        udaw:corpse_yaw_speed  giro actual en grados por segundo
-//        udaw:corpse_tilt       inclinacion aleatoria de la pose final
-//        udaw:corpse_variant    variante de caida (1..9), 0 = sin asignar
+//      Con eso el cliente SIMULA la caida en Molang (ver
+//      tools/generate-ragdoll.mjs en el Resource Pack): no hay animaciones
+//      pre hechas ni coste de servidor por hueso.
 //   3. Gira lentamente el cadaver mientras desliza y lo frena al llegar.
 //   4. Si la transformacion no llegara a aplicarse (por si el motor
 //      rechazara el componente), crea el cadaver a mano tras unas decimas.
@@ -38,6 +39,7 @@
 // recibe un disparo de frente).
 
 import { world, system } from "@minecraft/server";
+import { resolveAttacker } from "./globalVar/zombies.js";
 
 const CORPSE_MAP = new Map([
     ["udaw:zombiecomun", "udaw:corpse_zombiecomun"],
@@ -100,23 +102,26 @@ const FLAP_REFERENCE = 0.3;
 // Giro lento mientras desliza, en grados por tick.
 const SPIN_MIN_DEG = 1.5;
 const SPIN_MAX_DEG = 4.5;
-const TICKS_PER_SECOND = 20;
+// Impulso cuando la muerte es por explosion.
+const EXPLOSION_IMPULSE = 0.7;
 // Por debajo de esta velocidad no hay empujon real que conservar.
 const MIN_PUSH_SPEED = 0.02;
 // Por debajo de esta altura el cadaver cae al vacio y se elimina.
 const VOID_Y = -64;
 
 const PROP_FLAP = "udaw:corpse_flap";
-const PROP_DIR = "udaw:corpse_dir";
-const PROP_TILT = "udaw:corpse_tilt";
-const PROP_YAW_SPEED = "udaw:corpse_yaw_speed";
-const PROP_VARIANT = "udaw:corpse_variant";
-// Numero de variantes de caida del Resource Pack (fall_back, fall_forward,
-// fall_side_left, fall_side_right, fall_back_twist, fall_forward_curl,
-// fall_back_propped, fall_side_dive, fall_back_limp).
-const VARIANT_COUNT = 9;
+const PROP_PUSH_YAW = "udaw:corpse_push_yaw";
+const PROP_PUSH = "udaw:corpse_push";
+const PROP_SEED = "udaw:corpse_seed";
+const MAX_SEED = 999;
 
-// Cadaveres con fisicas activas: entity -> { ticks, dir, spin, vx, vz, ... }.
+// Un cadaver vive 15 s (300 ticks): pasado este tiempo se olvida su id.
+const KNOWN_TICKS = 400;
+// Cadaveres ya preparados: id -> tick. Sin esto, el repaso del mundo volvia a
+// preparar cadaveres quietos que estuvieran cerca de una muerte nueva.
+const knownCorpses = new Map();
+
+// Cadaveres con fisicas activas: entity -> { ticks, spin, vx, vz, ... }.
 const activeCorpses = new Map();
 // Muertes esperando a que su cadaver aparezca (lo crea la transformacion).
 const pendingDeaths = [];
@@ -207,9 +212,6 @@ function stopCorpse(corpse) {
         // sin velocidad no hay nada que parar
     }
     setProperty(corpse, PROP_FLAP, 0);
-    // La direccion NO se pone a 0: las extremidades se relajan poco a poco
-    // hacia la pose final y necesitan conservar el signo para settles bien.
-    setProperty(corpse, PROP_YAW_SPEED, 0);
 }
 
 // Busca la muerte pendiente que corresponde a este cadaver: la mas cercana
@@ -243,7 +245,12 @@ function matchPendingDeath(corpse) {
 // fisicas y le da el impulso de la muerte (si se sabe de que muerte viene).
 function setupCorpse(corpse, death) {
     if (!corpse || !corpse.isValid) return;
-    if (activeCorpses.has(corpse)) return;
+    if (knownCorpses.has(corpse.id)) return;
+    const now = system.currentTick;
+    for (const [id, tick] of knownCorpses) {
+        if (now - tick > KNOWN_TICKS) knownCorpses.delete(id);
+    }
+    knownCorpses.set(corpse.id, now);
 
     purgeInvalidCorpses();
     if (activeCorpses.size >= MAX_CORPSES) {
@@ -256,15 +263,9 @@ function setupCorpse(corpse, death) {
         return;
     }
 
-    // Inclinacion aleatoria de la pose final: cada cadaver queda tumbado
-    // en un punto ligeramente distinto (cabeza girada, brazos con distinta
-    // apertura, cuerpo algo ladeado).
-    setProperty(corpse, PROP_TILT, Math.random() * 2 - 1);
-
-    // Variante de caida: cada cadaver se desploma de una forma distinta
-    // (de espaldas, de frente, de lado...). Va de 1 a 9; el 0 se reserva
-    // para "sin asignar" y el Resource Pack usa fall_back por defecto.
-    setProperty(corpse, PROP_VARIANT, 1 + Math.floor(Math.random() * VARIANT_COUNT));
+    // Lo normal es que la muerte ya este registrada: cuanto antes llegue el
+    // empujon al cliente, antes empieza a caer el cuerpo.
+    death = death ?? matchPendingDeath(corpse);
 
     let location;
     try {
@@ -282,7 +283,6 @@ function setupCorpse(corpse, death) {
 
     activeCorpses.set(corpse, {
         ticks: 0,
-        dir: death ? death.dir : 0,
         spin: Math.random() < 0.5 ? -1 : 1,
         // Velocidad horizontal que se quiere mantener durante el
         // deslizamiento. Si se deja a 0, el bucle frena el cadaver en el
@@ -298,13 +298,21 @@ function setupCorpse(corpse, death) {
         yaw: death ? death.yaw : yaw,
     });
 
-    // La direccion del empujon NO cambia nunca: se escribe una sola vez
-    // (antes se reescribia en cada tick del bucle de fisicas).
-    setProperty(corpse, PROP_DIR, death ? death.dir : 0);
-
     if (death) {
         applyDeathImpulse(corpse, death, activeCorpses.get(corpse));
     }
+}
+
+// Le dice al cliente como cae el cuerpo. La semilla va la ULTIMA y una sola
+// vez: es la senal de que la direccion y la fuerza ya son las buenas.
+function startRagdoll(corpse, pushYaw, push) {
+    setProperty(corpse, PROP_PUSH_YAW, wrapDegrees(pushYaw));
+    setProperty(corpse, PROP_PUSH, push);
+    setProperty(corpse, PROP_SEED, 1 + Math.floor(Math.random() * MAX_SEED));
+}
+
+function wrapDegrees(angle) {
+    return angle - 360 * Math.round(angle / 360);
 }
 
 // Le da al cadaver el impulso de la muerte y conserva la orientacion del
@@ -328,13 +336,17 @@ function applyDeathImpulse(corpse, death, state) {
     if (state) {
         state.vx = death.vx;
         state.vz = death.vz;
-        state.dir = death.dir;
         state.yaw = death.yaw;
     }
-    setProperty(corpse, PROP_DIR, death.dir);
+    const speed = Math.hypot(death.vx, death.vz);
+    startRagdoll(
+        corpse,
+        (Math.atan2(-death.vx, death.vz) * 180) / Math.PI,
+        Math.min(1, Math.max(0, (speed - BASE_IMPULSE) / (MAX_SLIDE_SPEED - BASE_IMPULSE)))
+    );
     trace(
         corpse.typeId,
-        `cadaver creado empuje ${Math.hypot(death.vx, death.vz).toFixed(2)} dir ${death.dir} (muerte vel ${(death.pushSpeed ?? 0).toFixed(2)})`
+        `cadaver creado empuje ${speed.toFixed(2)} (muerte vel ${(death.pushSpeed ?? 0).toFixed(2)})`
     );
 }
 
@@ -383,6 +395,7 @@ function updateCorpses() {
                 state.setup = false;
             } else if (state.ticks > 3) {
                 state.setup = false;
+                startRagdoll(corpse, state.yaw + 180, 0);
                 trace(corpse.typeId, "cadaver creado sin impulso");
             }
         }
@@ -391,6 +404,9 @@ function updateCorpses() {
         state.vx *= SLIDE_DAMPING;
         state.vz *= SLIDE_DAMPING;
         const desired = Math.hypot(state.vx, state.vz);
+
+        // Todavia se busca su muerte: aun no hay nada que frenar.
+        if (state.setup) continue;
 
         if (state.ticks > SLIDE_TICKS || desired < 0.01) {
             stopCorpse(corpse);
@@ -433,8 +449,8 @@ function updateCorpses() {
         state.lastX = location.x;
         state.lastZ = location.z;
 
-        // Giro lento mientras desliza: el cuerpo rota y los miembros se
-        // balancean (es lo que lee la capa animation.corpse.rotate).
+        // Giro lento mientras desliza: el cliente lo nota (body_y_rotation) y
+        // las extremidades se quedan atras por inercia.
         const ratio = Math.min(1, desired / FLAP_REFERENCE);
         const spin = state.spin * (SPIN_MIN_DEG + (SPIN_MAX_DEG - SPIN_MIN_DEG) * ratio);
         state.yaw += spin;
@@ -445,7 +461,22 @@ function updateCorpses() {
         }
 
         setProperty(corpse, PROP_FLAP, ratio);
-        setProperty(corpse, PROP_YAW_SPEED, spin * TICKS_PER_SECOND);
+    }
+}
+
+// Vector horizontal unitario desde quien causo la muerte hacia el zombi, o
+// null si no hay nadie detras del dano.
+function directionFromAttacker(dead, damageSource) {
+    try {
+        const attacker = resolveAttacker(damageSource);
+        if (!attacker || attacker.id === dead.id) return null;
+        const dx = dead.location.x - attacker.location.x;
+        const dz = dead.location.z - attacker.location.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 0.05) return null;
+        return { x: dx / distance, z: dz / distance };
+    } catch {
+        return null;
     }
 }
 
@@ -503,7 +534,7 @@ function rescanCorpses() {
         }
         if (!entities) continue;
         for (const corpse of entities) {
-            if (!activeCorpses.has(corpse)) setupCorpse(corpse, null);
+            setupCorpse(corpse, null);
         }
     }
 }
@@ -556,11 +587,11 @@ try {
             //   nunca menos que el impulso base: asi el corpse siempre
             //   reacciona de forma noticeable.
             // - Si no hay empujon (el motor lo reinicio al morir), el cadaver
-            //   sale disparado hacia atras, que es como cae un zombi al
-            //   recibir un disparo de frente.
+            //   sale en direccion contraria a quien lo mato: un golpe por la
+            //   espalda lo tira de bruces y uno lateral, de lado.
+            // - Si no lo mato nadie (caida, fuego...), cae hacia atras.
             let vx;
             let vz;
-            let dir;
             if (pushSpeed > MIN_PUSH_SPEED) {
                 const magnitude = Math.min(
                     Math.max(pushSpeed, BASE_IMPULSE),
@@ -568,12 +599,15 @@ try {
                 );
                 vx = (pushX / pushSpeed) * magnitude;
                 vz = (pushZ / pushSpeed) * magnitude;
-                // +1 si lo empujaron hacia delante, -1 si hacia atras.
-                dir = pushX * forwardX + pushZ * forwardZ >= 0 ? 1 : -1;
             } else {
-                vx = -forwardX * BASE_IMPULSE;
-                vz = -forwardZ * BASE_IMPULSE;
-                dir = -1;
+                const away = directionFromAttacker(dead, event.damageSource);
+                const cause = event.damageSource?.cause;
+                const impulse =
+                    cause === "entityExplosion" || cause === "blockExplosion"
+                        ? EXPLOSION_IMPULSE
+                        : BASE_IMPULSE;
+                vx = (away ? away.x : -forwardX) * impulse;
+                vz = (away ? away.z : -forwardZ) * impulse;
             }
 
             let location;
@@ -589,7 +623,6 @@ try {
                 corpseId,
                 vx,
                 vz,
-                dir,
                 yaw,
                 pushSpeed,
                 x: location.x,

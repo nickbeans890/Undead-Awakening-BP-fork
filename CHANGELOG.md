@@ -4,6 +4,17 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Ragdoll procedural (sustituye a las 9 caidas pre hechas)
+- `scripts/corpse.js` ya no elige una variante de animacion: le da al cliente la **direccion del golpe** (`udaw:corpse_push_yaw`), su **fuerza** (`udaw:corpse_push`) y una **semilla** (`udaw:corpse_seed`), y el Resource Pack simula la caida en Molang. Se retiran `corpse_dir`, `corpse_tilt`, `corpse_yaw_speed` y `corpse_variant`.
+- El zombi cae **en direccion contraria a quien lo mato**: un golpe por la espalda lo tira de bruces y uno lateral, de lado. Las explosiones empujan con mas fuerza.
+- Se escribe una sola property por tick mientras desliza (antes dos).
+- Arreglado: un cadaver quieto cerca de una muerte nueva se volvia a preparar y podia quedarse con el empujon del otro.
+
+### Arreglos
+- **Sables**: los cadaveres, proyectiles y la cubierta de los barcos ya no gastan la penetracion del tajo, y los enemigos de delante tienen prioridad sobre los de la espalda.
+- **Infeccion**: el Nether no aceleraba la infeccion (se comparaba con `nether` y la API devuelve `minecraft:nether`).
+- **Zombi TNT**: la busqueda usaba `typeId`, que no es un filtro valido, y recorria todas las entidades cada 2 ticks. Ademas, el efecto de inicio de la explosion se repetia en bucle porque el barrido de una dimension olvidaba a los de las otras.
+
 ### Sables: el tajo responde al INPUT y el alcance es mucho mayor
 - **El action bar del modo es solo la flecha** (↑ ↓ ← →): se quita el texto ("Tajo hacia arriba", "Corte de izquierda a derecha"...) para no tapar los mensajes del resto del pack. Las claves de texto de los modos se retiran del Resource Pack.
 - **Los tajos de arriba y abajo se estiran hacia delante**: pasan de 4,5 a **6 bloques** de alcance (arc 3,2).

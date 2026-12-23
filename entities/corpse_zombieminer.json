@@ -15,25 +15,7 @@
                     "default": 0.0,
                     "client_sync": true
                 },
-                "udaw:corpse_dir": {
-                    "type": "float",
-                    "range": [
-                        -1.0,
-                        1.0
-                    ],
-                    "default": 0.0,
-                    "client_sync": true
-                },
-                "udaw:corpse_tilt": {
-                    "type": "float",
-                    "range": [
-                        -1.0,
-                        1.0
-                    ],
-                    "default": 0.0,
-                    "client_sync": true
-                },
-                "udaw:corpse_yaw_speed": {
+                "udaw:corpse_push_yaw": {
                     "type": "float",
                     "range": [
                         -180.0,
@@ -42,11 +24,20 @@
                     "default": 0.0,
                     "client_sync": true
                 },
-                "udaw:corpse_variant": {
+                "udaw:corpse_push": {
+                    "type": "float",
+                    "range": [
+                        0.0,
+                        1.0
+                    ],
+                    "default": 0.0,
+                    "client_sync": true
+                },
+                "udaw:corpse_seed": {
                     "type": "int",
                     "range": [
                         0,
-                        9
+                        999
                     ],
                     "default": 0,
                     "client_sync": true

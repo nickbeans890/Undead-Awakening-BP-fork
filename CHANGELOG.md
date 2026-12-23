@@ -11,6 +11,15 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Jinete sin Cabeza: escalones, rivales y cinco ataques
+- **Ya sube bloques**: le faltaba `minecraft:variable_max_auto_step`. Solo salta lo que no puede subir andando (vallas, muros y dos bloques de alto).
+- **Se defiende de NPC y mobs**: quien lo golpea, tambien a distancia, es su rival durante 20 s y le afectan todos sus ataques. Elige objetivo por cercania y por el daño que le hacen. Ignora a sus esbirros y a los jugadores en creativo o espectador.
+- **Ataques nuevos**: hacha bumeran, aliento infernal y coz (fase 1), cosecha maldita (fase 2) y la Caceria Salvaje (fase 3).
+- En la lluvia de fuego caen calabazas de verdad, y la onda de cada estallido va sobre el suelo.
+- No repite el mismo ataque dos veces seguidas si tiene otro disponible.
+- Los anillos de fuego y humo son un solo emisor en lugar de una particula por punto: la lluvia de fuego pasa de unos 700 envios a 200, y el suelo maldito de 630 a 120.
+- La barra de jefe usa el nombre traducido de la entidad; antes salia siempre en español.
+
 ### Pillagers con cañon: modelo actual
 - Llevan el mismo cañon que `udaw:cannon` en vez del antiguo, con el mismo tamaño y posicion: al separarlos de un golpe ya no cambia de aspecto.
 - Animaciones ajustadas al cañon nuevo: la varita entra por la boca, empujan desde fuera de las ruedas y giran las dos.

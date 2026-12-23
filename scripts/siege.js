@@ -223,6 +223,9 @@ function classify(profile, block) {
     return cls;
 }
 
+/** Se puede atravesar andando: aire, plantas, liquidos y decoracion. */
+export const isPassable = (block) => !!block && (block.isAir || block.isLiquid || PLANTS.has(block.typeId) || DECORATION.has(block.typeId));
+
 function readBlock(dimension, x, y, z) {
     try { return dimension.getBlock({ x, y, z }); } catch (_) { return undefined; }
 }

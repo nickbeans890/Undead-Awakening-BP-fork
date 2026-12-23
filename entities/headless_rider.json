@@ -14,6 +14,7 @@
       "minecraft:movement": { "value": 0.32 },
       "minecraft:movement.basic": {},
       "minecraft:navigation.walk": { "can_path_over_water": false, "can_break_doors": true, "avoid_damage_blocks": true },
+      "minecraft:variable_max_auto_step": { "base_value": 1.0625, "controlled_value": 1.0625, "jump_prevented_value": 1.0625 },
       "minecraft:jump.static": {},
       "minecraft:attack": { "damage": 7 },
       "minecraft:follow_range": { "value": 48, "max": 48 },
@@ -23,7 +24,7 @@
       "minecraft:fire_immune": {},
       "minecraft:persistent": {},
       "minecraft:experience_reward": { "on_death": "250" },
-      "minecraft:boss": { "hud_range": 64, "name": "El Jinete sin Cabeza", "should_darken_sky": false },
+      "minecraft:boss": { "hud_range": 64, "should_darken_sky": false },
       "minecraft:loot": { "table": "loot_tables/halloween/headless_rider.json" },
       "minecraft:behavior.nearest_attackable_target": {
         "priority": 1,

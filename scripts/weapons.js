@@ -467,6 +467,7 @@ try {
     
                 const loaded = convertItem(item, "udaw:flintlockgun_loaded");
                 mainhand.setItem(loaded);
+                endReloadPose(source, "udaw:flintlockgun_loaded");
     
                 const id = source.id;
                 loadedPlayers[id] = true;
@@ -483,7 +484,7 @@ try {
                 if (!hasItem(source, AMMO_ITEM)) {
                     mainhand.setItem(convertItem(item, "udaw:flintlockgun_unusable"));
                 } else {
-                    startReloadSound(source, "reload2", "udaw:flintlockgun");
+                    if (startReloadSound(source, "reload2", "udaw:flintlockgun")) startReloadPose(source, "udaw:flintlockgun");
                 }
             }
         });
@@ -921,6 +922,7 @@ try {
             endReloadPose(player, "udaw:arcabuz");
         } else if (typeId === "udaw:flintlockgun") {
             stopReloadSound(player, "reload2");
+            endReloadPose(player, "udaw:flintlockgun");
         } else if (typeId === "udaw:hand_cannon") {
             stopReloadSound(player, "reload1");
             if (handCannonNormalTimers.has(player.id)) {

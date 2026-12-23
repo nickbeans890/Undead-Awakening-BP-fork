@@ -16,6 +16,7 @@ const CLEAR = "animation.udaw.arquebus.arm_clear";
 // Armas con brazos propios al recargar. Las demas mantienen su pose.
 const RELOAD_ANIM = {
     "udaw:arcabuz": "animation.udaw.arquebus.arm_reload",
+    "udaw:flintlockgun": "animation.gun.arm_reload",
 };
 
 const pose = new Map();      // playerId -> animacion puesta

@@ -154,3 +154,18 @@ try {
 } catch (error) {
     console.warn(`[event] Could not subscribe to world.entityDie: ${error}`);
 }
+
+// ───────── Fuego amigo ─────────
+const isIllager = (e) => !!e?.isValid && e.matches({ families: ["illager"], excludeFamilies: ["zombie"] });
+try {
+    // Ni las balas ni las granadas de los saqueadores hieren a los suyos
+    world.beforeEvents.entityHurt.subscribe((ev) => {
+        try {
+            const { cause, damagingEntity } = ev.damageSource;
+            if (cause !== "projectile" && cause !== "entityExplosion") return;
+            if (isIllager(damagingEntity) && isIllager(ev.hurtEntity)) ev.cancel = true;
+        } catch (_) {}
+    });
+} catch (error) {
+    console.warn(`[event] Could not subscribe to world.beforeEvents.entityHurt: ${error}`);
+}

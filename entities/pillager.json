@@ -163,7 +163,7 @@
             "on_damage": {
               "filters": {
                 "test": "is_family",
-                "subject": "other",
+                "subject": "damager",
                 "value": "pillager_bullet"
               }
             }
@@ -173,7 +173,7 @@
             "on_damage": {
               "filters": {
                 "test": "is_family",
-                "subject": "other",
+                "subject": "damager",
                 "value": "pillager_cannon_bullet"
               }
             }

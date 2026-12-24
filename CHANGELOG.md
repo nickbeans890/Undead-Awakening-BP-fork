@@ -11,6 +11,11 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Arreglos tras la primera prueba
+- El cuerpo de un zombi soldado abatido conserva su aspecto de zombi; antes se veia como el soldado vivo.
+- Bayoneta: el cambio espera 3 ticks tras el gesto y la ranura de la espada se vuelve a enviar medio segundo despues, para que no queden espadas fantasma. La espada vuelve a la ranura de la que salio si sigue libre.
+- Las balas y granadas de los saqueadores ya no hieren a otros saqueadores. El filtro miraba a quien dispara (`other`) y no a la bala (`damager`); ademas, `pillager.js` cancela ese daño.
+
 ### Patrulla de pillagers (`scripts/entities/patrol.js`)
 - Un oficial y de 3 a 5 soldados marchan en dos filas por el mundo, de dia y lejos de aldeas, cada dos o tres dias de juego. Un cuerno lejano avisa de que han llegado.
 - Al ver a un jugador, zombi, soldado, golem o aldeano forman una linea. El oficial levanta el sable 1,4 s y al bajarlo disparan todos a la vez. Mientras recargan los cubre el.

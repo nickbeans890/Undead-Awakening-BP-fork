@@ -26,6 +26,7 @@ export const BAYONETS = {
 };
 const LOOK_DOWN = 65;          // grados de inclinacion a partir de los que vale el gesto
 const RELEASE = 8;             // ticks sin pulsar para volver a aceptar el boton
+const SWAP_DELAY = 3;          // ticks entre el gesto y el cambio: el juego cierra antes el uso cancelado
 const HOTBAR = 9;
 const DATA = "udaw:bayonet";   // propiedad del arma con la espada guardada
 
@@ -50,7 +51,7 @@ function readSword(gun) {
 }
 
 /** Guarda el arma con la espada dentro. */
-function mount(gun, sword) {
+function mount(gun, sword, index) {
     const { state } = parseArquebus(gun.typeId);
     const out = convertItem(gun, arquebusId(MATERIAL_OF[sword.typeId], state));
     const enchants = sword.getComponent(ItemEnchantableComponent.componentId)?.getEnchantments() ?? [];
@@ -59,6 +60,7 @@ function mount(gun, sword) {
         enchants: enchants.map((e) => [e.type.id, e.level]),
         name: sword.nameTag,
         lore: sword.getLore(),
+        slot: index,
     }));
     return out;
 }
@@ -88,12 +90,59 @@ function unmount(gun) {
     return out;
 }
 
-/** Le da la espada al jugador; si no le cabe, cae a sus pies. */
+const bag = (player) => player.getComponent(EntityInventoryComponent.componentId)?.container;
+
+/** Le da la espada al jugador, en su ranura de antes si sigue libre; si no le cabe, cae a sus pies. */
 export function returnBayonet(player, gun) {
     const sword = swordOf(gun);
     if (!sword) return;
-    const left = player.getComponent(EntityInventoryComponent.componentId)?.container?.addItem(sword);
-    if (left) player.dimension.spawnItem(left, player.location);
+    const container = bag(player);
+    const home = readSword(gun).slot;
+    let index = Number.isInteger(home) && home < (container?.size ?? 0) && !container.getItem(home) ? home : undefined;
+    for (let i = 0; index === undefined && i < (container?.size ?? 0); i++) if (!container.getItem(i)) index = i;
+    if (index === undefined) { player.dimension.spawnItem(sword, player.location); return; }
+    container.setItem(index, sword);
+    refresh(player, index);
+}
+
+/* ================= RANURAS AL DIA ================= */
+
+// Al cancelar el uso del arma, el juego del jugador puede quedarse con la ranura
+// como estaba: una espada que ya no existe o una que no se ve. Un segundo cambio,
+// con el boton ya suelto, le obliga a pedirla de nuevo.
+const REFRESH = 10;
+const MARK = "udaw:refresh";
+const FILLER = "minecraft:stick";
+const FILLER_NAME = "\u00a7r\u00a7u\u00a7d";
+
+function refresh(player, index) {
+    system.runTimeout(() => {
+        try {
+            const container = bag(player), item = container.getItem(index);
+            if (item && !MATERIAL_OF[item.typeId]) return;      // el jugador ya puso otra cosa
+            if (item) {
+                item.setDynamicProperty(MARK, true);
+                container.setItem(index, item);
+            } else {
+                const filler = new ItemStack(FILLER, 1);
+                filler.nameTag = FILLER_NAME;
+                container.setItem(index, filler);
+            }
+            system.runTimeout(() => {
+                try {
+                    // Por si lo movio justo en ese instante, se busca en todo el inventario
+                    for (let i = 0; i < container.size; i++) {
+                        const now = container.getItem(i);
+                        if (now?.typeId === FILLER && now.nameTag === FILLER_NAME) container.setItem(i, undefined);
+                        else if (MATERIAL_OF[now?.typeId] && now.getDynamicProperty(MARK)) {
+                            now.setDynamicProperty(MARK, undefined);
+                            container.setItem(i, now);
+                        }
+                    }
+                } catch (_) {}
+            }, 2);
+        } catch (_) {}
+    }, REFRESH);
 }
 
 /* ================= GESTO ================= */
@@ -110,23 +159,23 @@ function findSword(container) {
 }
 
 function toggle(player) {
-    const slot = mainhand(player);
-    const gun = slot?.getItem();
+    const container = bag(player), hand = player.selectedSlotIndex;
+    const gun = container?.getItem(hand);
     const kind = parseArquebus(gun?.typeId);
     if (!kind) return;
     if (kind.material) {
-        slot.setItem(unmount(gun));
+        container.setItem(hand, unmount(gun));
         returnBayonet(player, gun);
         player.dimension.playSound("armor.equip_generic", player.location);
         say(player, "udaw.bayonet.off");
         return;
     }
-    const container = player.getComponent(EntityInventoryComponent.componentId)?.container;
     const index = findSword(container);
     if (index < 0) return;
     const sword = container.getItem(index);
-    slot.setItem(mount(gun, sword));
     container.setItem(index, undefined);
+    container.setItem(hand, mount(gun, sword, index));
+    refresh(player, index);
     player.dimension.playSound("armor.equip_iron", player.location);
     say(player, "udaw.bayonet.on");
 }
@@ -142,12 +191,12 @@ function gesture(player, item) {
         return true;
     }
     if (!player.isSneaking || player.getRotation().x < LOOK_DOWN) return false;
-    if (!kind.material && findSword(player.getComponent(EntityInventoryComponent.componentId)?.container) < 0) {
+    if (!kind.material && findSword(bag(player)) < 0) {
         system.run(() => say(player, "udaw.bayonet.none"));
         return false;
     }
     pressed.set(player.id, now);
-    system.run(() => { try { toggle(player); } catch (e) { console.warn(`[bayoneta] ${e}`); } });
+    system.runTimeout(() => { try { toggle(player); } catch (e) { console.warn(`[bayoneta] ${e}`); } }, SWAP_DELAY);
     return true;
 }
 

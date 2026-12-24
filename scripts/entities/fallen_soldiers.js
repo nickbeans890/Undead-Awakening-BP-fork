@@ -13,7 +13,7 @@ const BODY = "udaw:fallen_soldier";
 const RISEN = "udaw:zombie_soldier";
 const TAG_ITEM = "udaw:dog_tag";
 const KIND = "udaw:kind";           // 0 espadachin, 1 piquero, 2 mosquetero
-const STAGE = "udaw:stage";         // 0 caido, 1 convirtiendose, 2 en paz
+const STAGE = "udaw:stage";         // 0 caido, 1 convirtiendose, 2 en paz, 3 zombi abatido
 const TYPES = ["udaw:swordman", "udaw:pikeman", "udaw:musketeer"];
 const ROSTER = "udaw:fallen_roster";
 const ANIM = "animation.fallen_soldier.";
@@ -75,7 +75,7 @@ function layBody(who, at, yaw, dimension, stage) {
   entity.setProperty(STAGE, stage);
   entity.nameTag = who.name;
   entity.setDynamicProperty("udaw:day", who.day);
-  const s = { ...who, entity, age: 0, rises: stage === 0 && Math.random() < RISE_CHANCE, done: stage === 2 ? 0 : undefined };
+  const s = { ...who, entity, age: 0, rises: stage === 0 && Math.random() < RISE_CHANCE, done: stage >= 2 ? 0 : undefined };
   bodies.set(entity.id, s);
   return s;
 }
@@ -173,7 +173,7 @@ try {
       attempt(() => {
         const l = dead.location, yaw = dead.getRotation().y, dimension = dead.dimension;
         dogTag(zombie, l, dimension);
-        layBody(zombie, l, yaw, dimension, 2);
+        layBody(zombie, l, yaw, dimension, 3);   // sigue siendo un zombi
         dead.remove();
       });
       return;
@@ -219,7 +219,7 @@ function meet(entity) {
     dress(entity, name ? { name, kind: entity.getProperty(KIND), day: entity.getDynamicProperty("udaw:day") } : undefined);
   } else if (id === BODY && !bodies.has(entity.id)) {
     // Se cerro el mundo con el cuerpo en el suelo: vuelve a empezar la cuenta
-    const done = entity.getProperty(STAGE) === 2;
+    const done = entity.getProperty(STAGE) >= 2;
     bodies.set(entity.id, { entity, name: entity.nameTag, kind: entity.getProperty(KIND), day: entity.getDynamicProperty("udaw:day") ?? today(), age: 0, rises: !done && Math.random() < RISE_CHANCE, done: done ? 0 : undefined });
   }
 }

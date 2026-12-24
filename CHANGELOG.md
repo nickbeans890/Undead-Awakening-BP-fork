@@ -18,7 +18,7 @@ Todas las versiones relevantes de Undead Awakening.
 - Son 21 items ocultos (7 materiales por 3 estados del arma) en `items/arcabuz_bayonet/`. Los genera `tools/generate-bayonet.py` del resource pack a partir de los tres del arcabuz: si cambias esos, vuelve a ejecutarlo.
 
 ### Soldado y oficial saqueadores (`udaw:pillager_soldier`, `udaw:pillager_officer`)
-- El pillager con arma de fuego se separa en dos, con uniforme negro. Siguen sustituyendo al 10 % de los pillagers vanilla (uno de cada cuatro es oficial).
+- El pillager con arma de fuego se separa en dos, vestidos de negro y rojo al estilo del siglo XVI: el soldado, con morrion, peto y bandolera de cargas; el oficial, con sombrero de ala ancha, gorguera, banda y capa. Siguen sustituyendo al 10 % de los pillagers vanilla (uno de cada cuatro es oficial).
 - Soldado: 24 de vida, arcabuz, 7,4 s de recarga y culatazo de 4 si te pegas a el. Oficial: 32 de vida, flintlock con 3 s de recarga y sable de 7 de cerca, con tres tajos.
 - La recarga usa las animaciones del jugador, con su sonido. Si se le interrumpe de cerca, empieza de nuevo.
 - El sustituto hereda la raid o la patrulla del pillager que reemplaza. Los capitanes ya no se reemplazan y conservan el estandarte.

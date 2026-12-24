@@ -11,6 +11,13 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Alabarda: combate propio
+- Mismo manejo que los sables: click izquierdo ataca y click derecho cambia de tajo (↑ ↓ ← →). `scripts/sable_combat.js` tiene ahora un perfil por arma.
+- Mas lenta (1,5 s por tajo; el sable, 1,2 s) y con mas alcance: 8,5 bloques ↑, 8 ↓ y 7 los barridos (el sable, 6 y 5).
+- ↑ hace 15 de daño a 3 en linea. ↓ hace 9 y levanta por los aires. ← y → hacen 11, alcanzan a 5 y empujan hacia fuera.
+- No golpea a aldeanos, soldados, medico, mascotas ni a la montura, y no atraviesa paredes.
+- Se quita `minecraft:piercing_weapon`: el daño lo aplica el script en el momento del impacto, como en los sables. El golpe antiguo salia al conectar y repetia un tajo del sable.
+
 ### Noches de niebla (`scripts/mist.js`)
 - Desde el tercer dia, una noche de cada nueve o diez entra una niebla espesa poco a poco y se va al amanecer. Despues hay al menos tres noches despejadas. Se sortea una vez por noche y aguanta reinicios.
 - No llega bajo tierra ni a otras dimensiones. Es la niebla del juego, por capas: sin entidades ni particulas, y sin comandos mientras no cambia.

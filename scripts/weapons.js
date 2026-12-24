@@ -819,85 +819,12 @@ try {
             }
         });
     
-        /* ---------- SABLES ---------- */
-        // El combate de los sables (4 modos de tajo, dano por script) vive en
+        /* ---------- SABLES Y ALABARDA ---------- */
+        // El combate de las dos (4 modos de tajo, dano por script) vive en
         // scripts/sable_combat.js. Aqui solo queda el sitio reservado.
     });
 } catch (error) {
     console.warn(`[event] Could not subscribe to system.startup: ${error}`);
-}
-
-/* ---------- HALBERD ATTACK LISTENER ---------- */
-const halberdCooldowns = new Map(); // playerId -> tick
-
-try {
-    world.afterEvents.entityHurt.subscribe((event) => {
-        try {
-            const { damageSource, hurtEntity } = event;
-            if (damageSource.cause !== "entityAttack") return;
-            const player = damageSource.damagingEntity;
-            if (!player || player.typeId !== "minecraft:player") return;
-    
-            const equippable = player.getComponent(EntityEquippableComponent.componentId);
-            if (!equippable) return;
-            const mainhand = equippable.getEquipment(EquipmentSlot.Mainhand);
-            if (!mainhand || mainhand.typeId !== "udaw:halberd") return;
-    
-            const currentTick = system.currentTick;
-            const lastHit = halberdCooldowns.get(player.id) ?? 0;
-            if (currentTick - lastHit < 20) return; // 1 second cooldown (20 ticks)
-            halberdCooldowns.set(player.id, currentTick);
-    
-            const pos = player.location;
-            const rot = player.getRotation();
-            const yaw = (rot.y * Math.PI) / 180;
-            const dirX = -Math.sin(yaw);
-            const dirZ = Math.cos(yaw);
-    
-            player.dimension.playSound("item.trident.riptide_1", pos);
-    
-            try {
-                player.dimension.spawnParticle("udaw:headless_slash", {
-                    x: pos.x + dirX * 3.0,
-                    y: pos.y + 1.2,
-                    z: pos.z + dirZ * 3.0
-                });
-            } catch (_) {}
-    
-            try {
-                player.playAnimation("attack");
-                player.playAnimation("animation.udaw.halberd_attack");
-                player.playAnimation("animation.humanoid.sable_tpp");
-            } catch (_) {}
-    
-            const damage = 11;
-            const entities = player.dimension.getEntities({
-                location: pos,
-                maxDistance: 6,
-                excludeFamilies: ["player"],
-            });
-    
-            for (const entity of entities) {
-                if (entity === player || entity === hurtEntity) continue;
-    
-                const dx = entity.location.x - pos.x;
-                const dz = entity.location.z - pos.z;
-    
-                const dot = dx * dirX + dz * dirZ;
-                if (dot <= 0 || dot > 5) continue;
-    
-                const perp = Math.abs(dx * (-dirZ) + dz * dirX);
-                if (perp > 2.0) continue;
-    
-                const dy = entity.location.y - pos.y;
-                if (Math.abs(dy) > 2.0) continue;
-    
-                entity.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
-            }
-        } catch (_) {}
-    });
-} catch (error) {
-    console.warn(`[event] Could not subscribe to world.entityHurt: ${error}`);
 }
 
 /* ================= SOLTAR BOTON ================= */

@@ -1,6 +1,6 @@
 /**
- * Combate de los sables: 4 modos de tajo, animacion en tercera persona y
- * dano aplicado por el script.
+ * Combate de los sables y de la alabarda: 4 modos de tajo, animacion y dano
+ * aplicado por el script. Cada arma tiene su perfil en WEAPONS.
  *
  * - Click izquierdo (INPUT, no "al golpear"): el evento de balanceo del
  *   jugador (world.afterEvents.playerSwingStart con swingSource "Attack")
@@ -12,11 +12,13 @@
  * - Mientras un tajo esta en marcha el jugador lleva debilidad 10 sin
  *   particulas y no puede encadenar otro tajo.
  *
- * Los tiempos de impacto son los de las animaciones (las 4 duran lo mismo,
- * 1,1667 s): up 0,50 s, down 0,30 s, left 0,50 s y right 0,60 s.
+ * Los tiempos de impacto son los de las animaciones.
+ *   Sable (1,1667 s): up 0,50 s, down 0,30 s, left 0,50 s y right 0,60 s.
+ *   Alabarda (1,5 s, tools/generate-halberd.mjs del RP): up 0,65 s,
+ *   down 0,50 s, left 0,60 s y right 0,65 s.
  */
 
-import { EntityEquippableComponent, EntityHealthComponent, EntitySwingSource, ItemEnchantableComponent, EquipmentSlot, system, world } from "@minecraft/server";
+import { EntityEquippableComponent, EntityHealthComponent, EntitySwingSource, ItemDurabilityComponent, ItemEnchantableComponent, EquipmentSlot, GameMode, system, world } from "@minecraft/server";
 import { raw } from "./i18n.js";
 
 /* ================= CONFIGURACION ================= */
@@ -102,9 +104,77 @@ const MODE_CONFIG = {
     },
 };
 
-// Las 4 animaciones duran lo mismo (1,1667 s = 23,3 ticks): el tajo bloquea
-// ese tiempo y la debilidad dura lo que el tajo.
-const ATTACK_TICKS = 24;
+// Alabarda: mas lenta y pesada que el sable, pero llega mucho mas lejos y sus
+// barridos alcanzan a varios. Campos propios:
+//   push : empujon hacia fuera y hacia arriba.
+const HALBERD_MODES = {
+    up: {
+        anim: "animation.humanoid.halberd_up",
+        impact: 13,          // 0,65 s
+        delta: +4,
+        pierce: 3,
+        reach: 8.5,
+        arc: 1.8,
+        close: 1.8,
+        behind: 0.5,
+        minY: -2.0,
+        maxY: 3.5,
+        push: [0.5, 0.1],
+        arrow: "↑",
+    },
+    down: {
+        anim: "animation.humanoid.halberd_down",
+        impact: 10,          // 0,50 s
+        delta: -2,
+        pierce: 3,
+        reach: 8.0,
+        arc: 1.8,
+        close: 1.8,
+        behind: 0.5,
+        minY: -3.0,
+        maxY: 3.5,
+        push: [0.3, 0.65],   // levanta al enemigo
+        arrow: "↓",
+    },
+    left: {
+        anim: "animation.humanoid.halberd_left",
+        impact: 12,          // 0,60 s
+        delta: 0,
+        pierce: 5,
+        reach: 7.0,
+        arc: 6.0,
+        close: 2.5,
+        behind: 0.5,
+        minY: -2.0,
+        maxY: 2.5,
+        push: [0.9, 0.25],
+        arrow: "←",
+    },
+    right: {
+        anim: "animation.humanoid.halberd_right",
+        impact: 13,          // 0,65 s
+        delta: 0,
+        pierce: 5,
+        reach: 7.0,
+        arc: 6.0,
+        close: 2.5,
+        behind: 0.5,
+        minY: -2.0,
+        maxY: 2.5,
+        push: [0.9, 0.25],
+        arrow: "→",
+    },
+};
+
+// Perfil de cada arma. `ticks` es lo que dura el tajo (bloquea el siguiente y
+// lleva la debilidad); `heavy` son los extras de la alabarda: segunda animacion
+// de cintura y piernas, sonido, particula, empujon y desgaste a distancia.
+const WEAPONS = {};
+for (const [id, damage] of Object.entries(SABER_DAMAGE)) WEAPONS[id] = { damage, modes: MODE_CONFIG, ticks: 24 };
+WEAPONS["udaw:halberd"] = { damage: 11, modes: HALBERD_MODES, ticks: 30, heavy: true };
+
+/** Alcance del golpe normal del juego: mas alla, el arma no se desgasta sola. */
+const VANILLA_REACH = 3.5;
 // "Debilidad 10": el amplifier 0 es el nivel I, asi que el 10 es amplifier 9.
 const WEAKNESS_AMPLIFIER = 9;
 const WEAKNESS_EFFECT = "minecraft:weakness";
@@ -112,7 +182,7 @@ const WEAKNESS_EFFECT = "minecraft:weakness";
 /* ================= ESTADO ================= */
 
 const playerMode = new Map();      // playerId -> modo de tajo
-const attacking = new Map();       // playerId -> { mode, endTick }
+const attacking = new Map();       // playerId -> { mode, endTick, token }
 const heldType = new Map();        // playerId -> typeId que lleva en la mano
 const weaknessBefore = new Map();  // playerId -> debilidad previa (o null)
 const scriptedDamage = new Map();  // entityId -> tick del ultimo dano del script
@@ -139,9 +209,7 @@ function isSlashable(entity) {
     return !!entity.getComponent(EntityHealthComponent.componentId);
 }
 
-function isSaber(item) {
-    return !!item && !!SABER_DAMAGE[item.typeId];
-}
+const weaponOf = (item) => (item ? WEAPONS[item.typeId] : undefined);
 
 function getMode(player) {
     let mode = playerMode.get(player.id);
@@ -153,6 +221,7 @@ function getMode(player) {
 }
 
 function showMode(player) {
+    // Las flechas son las mismas en todas las armas.
     const cfg = MODE_CONFIG[getMode(player)];
     try {
         // En el action bar solo va la flechita del modo: sin texto, para que
@@ -217,17 +286,18 @@ function startAttack(player) {
     if (!player || player.typeId !== "minecraft:player" || !player.isValid) return;
 
     const item = getHeldItem(player);
-    if (!isSaber(item)) return;
+    const weapon = weaponOf(item);
+    if (!weapon) return;
 
     const now = system.currentTick;
     const current = attacking.get(player.id);
     if (current && current.endTick > now) return;
 
     const mode = getMode(player);
-    const cfg = MODE_CONFIG[mode];
+    const cfg = weapon.modes[mode];
     // Token unico: el final del tajo solo se ocupa de su propio ataque.
     const token = {};
-    attacking.set(player.id, { mode, endTick: now + ATTACK_TICKS, token });
+    attacking.set(player.id, { mode, endTick: now + weapon.ticks, token });
 
     // Animacion de tercera persona del tajo.
     // "override_previous_animation" (en el RP) hace que el tajo pise la
@@ -238,14 +308,20 @@ function startAttack(player) {
             blendOutTime: 0.05,
             stopExpression: "query.any_animation_finished",
         });
+        // Va en su propio controlador para sumarse a la anterior.
+        if (weapon.heavy) player.playAnimation(`${cfg.anim}_body`, {
+            controller: "udaw_halberd_body",
+            blendOutTime: 0.1,
+            stopExpression: "query.any_animation_finished",
+        });
     } catch (_) {}
 
     // Debilidad 10 sin particulas mientras dura el tajo.
-    applyAttackWeakness(player, ATTACK_TICKS);
+    applyAttackWeakness(player, weapon.ticks);
 
     // El dano sale en el fotograma de impacto de la animacion.
     system.runTimeout(() => {
-        try { applySlashDamage(player, mode); } catch (_) {}
+        try { applySlashDamage(player, mode, weapon); } catch (_) {}
     }, cfg.impact);
 
     // Al acabar el tajo se libera el siguiente y se quita la debilidad.
@@ -254,7 +330,7 @@ function startAttack(player) {
         if (!state || state.token !== token) return;
         attacking.delete(player.id);
         clearAttackWeakness(player);
-    }, ATTACK_TICKS);
+    }, weapon.ticks);
 }
 
 /**
@@ -264,13 +340,14 @@ function startAttack(player) {
  * barre un cono hacia delante de `reach` bloques y, a menos de `close`
  * bloques, se permite todo alrededor, para que golpear sea facil.
  */
-function applySlashDamage(player, mode) {
-    const cfg = MODE_CONFIG[mode];
+function applySlashDamage(player, mode, weapon) {
+    const cfg = weapon.modes[mode];
 
+    // Si cambio de arma a medio tajo, no hay golpe.
     const held = getHeldItem(player);
-    if (!isSaber(held)) return;
+    if (weaponOf(held) !== weapon) return;
 
-    const base = SABER_DAMAGE[held.typeId];
+    const base = weapon.damage;
     let damage = Math.max(1, base + cfg.delta);
 
     // Filo (Sharpness) suma su bonus: antes lo ponia el motor al golpear.
@@ -286,12 +363,15 @@ function applySlashDamage(player, mode) {
     const dirX = -Math.sin(yaw);
     const dirZ = Math.cos(yaw);
 
+    if (weapon.heavy) swingEffects(player, dirX, dirZ);
+
     let entities = [];
     try {
         entities = player.dimension.getEntities({
             location: pos,
             maxDistance: cfg.reach + 1,
-            excludeFamilies: ["player"],
+            // La alabarda barre a varios: no debe llevarse por delante a los tuyos.
+            excludeFamilies: weapon.heavy ? ["player", "villager", "inanimate"] : ["player"],
             excludeTypes: [
                 "minecraft:item",
                 "minecraft:arrow",
@@ -324,6 +404,7 @@ function applySlashDamage(player, mode) {
 
         try {
             if (!isSlashable(entity)) continue;
+            if (weapon.heavy && (isOwn(player, entity) || !inSight(player, entity))) continue;
         } catch (_) {
             continue;
         }
@@ -344,22 +425,90 @@ function applySlashDamage(player, mode) {
             system.runTimeout(() => scriptedDamage.delete(hit.entity.id), 10);
             hit.entity.applyDamage(damage, { cause: "entityAttack", damagingEntity: player });
         } catch (_) {}
+        if (cfg.push) shove(hit.entity, pos, dirX, dirZ, cfg.push);
     }
+    if (weapon.heavy && targets.length && targets[0].dist > VANILLA_REACH) wear(player, held);
 
     // TODO: particula propia del tajo (el usuario pondra la definitiva).
+}
+
+/* ================= PESO DE LA ALABARDA ================= */
+
+function swingEffects(player, dirX, dirZ) {
+    const l = player.location;
+    try { player.dimension.playSound("item.trident.riptide_1", l, { volume: 0.7, pitch: 0.8 }); } catch (_) {}
+    try {
+        player.dimension.spawnParticle("udaw:headless_slash", { x: l.x + dirX * 3.5, y: l.y + 1.2, z: l.z + dirZ * 3.5 });
+    } catch (_) {}
+}
+
+/** Empuja hacia fuera; a quien esta pegado, hacia donde mira el jugador. */
+function shove(entity, from, dirX, dirZ, [out, up]) {
+    try {
+        if (!entity.isValid) return;
+        const [x, z] = [entity.location.x - from.x, entity.location.z - from.z];
+        const d = Math.hypot(x, z);
+        const [nx, nz] = d > 0.5 ? [x / d, z / d] : [dirX, dirZ];
+        entity.applyKnockback({ x: nx * out, z: nz * out }, up);
+    } catch (_) {} // hay entidades sin retroceso
+}
+
+/** Con tanto alcance, que no atraviese paredes. */
+function inSight(player, entity) {
+    const from = player.getHeadLocation();
+    const feet = entity.location;
+    for (const y of [0.4, 1.4]) {
+        const d = { x: feet.x - from.x, y: feet.y + y - from.y, z: feet.z - from.z };
+        const length = Math.hypot(d.x, d.y, d.z);
+        if (length < 1) return true;
+        const block = player.dimension.getBlockFromRay(from, { x: d.x / length, y: d.y / length, z: d.z / length }, {
+            maxDistance: length - 0.4, includePassableBlocks: false, includeLiquidBlocks: false,
+        });
+        if (!block) return true;
+    }
+    return false;
+}
+
+/** Mascotas y la montura del jugador. */
+function isOwn(player, entity) {
+    try {
+        if (entity.getComponent("minecraft:tameable")?.isTamed || entity.getComponent("minecraft:is_tamed")) return true;
+        return player.getComponent("minecraft:riding")?.entityRidingOn?.id === entity.id;
+    } catch (_) {
+        return false;
+    }
+}
+
+/** Un uso de desgaste, respetando Irrompibilidad. */
+function wear(player, item) {
+    try {
+        if (player.getGameMode() === GameMode.Creative) return;
+        const durability = item.getComponent(ItemDurabilityComponent.componentId);
+        if (!durability) return;
+        const unbreaking = item.getComponent(ItemEnchantableComponent.componentId)?.getEnchantment("unbreaking")?.level ?? 0;
+        if (Math.random() * (unbreaking + 1) >= 1) return;
+        const slot = player.getComponent(EntityEquippableComponent.componentId)?.getEquipmentSlot(EquipmentSlot.Mainhand);
+        if (durability.damage + 1 >= durability.maxDurability) {
+            slot?.setItem(undefined);
+            player.dimension.playSound("random.break", player.location);
+            return;
+        }
+        durability.damage += 1;
+        slot?.setItem(item);
+    } catch (_) {}
 }
 
 /* ================= COMPONENTE DEL ITEM ================= */
 
 try {
     system.beforeEvents.startup.subscribe((startupEvent) => {
-        startupEvent.itemComponentRegistry.registerCustomComponent("udaw:sable", {
+        const handlers = {
             // Click derecho: cambiar de modo de tajo.
             onUse(event) {
                 try {
                     const player = event.source;
                     if (!player || player.typeId !== "minecraft:player") return;
-                    if (!isSaber(event.itemStack ?? getHeldItem(player))) return;
+                    if (!weaponOf(event.itemStack ?? getHeldItem(player))) return;
                     cycleMode(player);
                 } catch (_) {}
             },
@@ -368,11 +517,13 @@ try {
                 try {
                     const player = event.source;
                     if (!player || player.typeId !== "minecraft:player") return;
-                    if (!isSaber(event.itemStack ?? getHeldItem(player))) return;
+                    if (!weaponOf(event.itemStack ?? getHeldItem(player))) return;
                     cycleMode(player);
                 } catch (_) {}
             },
-        });
+        };
+        startupEvent.itemComponentRegistry.registerCustomComponent("udaw:sable", handlers);
+        startupEvent.itemComponentRegistry.registerCustomComponent("udaw:halberd_combat", handlers);
     });
 } catch (error) {
     console.warn(`[event] Could not subscribe to system.startup: ${error}`);
@@ -399,7 +550,7 @@ try {
             if (event.swingSource !== EntitySwingSource.Attack) return;
 
             const item = event.heldItemStack ?? getHeldItem(player);
-            if (!isSaber(item)) return;
+            if (!weaponOf(item)) return;
 
             startAttack(player);
         } catch (_) {}
@@ -423,7 +574,7 @@ try {
 
             const attacker = source.damagingEntity;
             if (!attacker || attacker.typeId !== "minecraft:player") return;
-            if (!isSaber(getHeldItem(attacker))) return;
+            if (!weaponOf(getHeldItem(attacker))) return;
 
             // Es el dano del propio script: no se toca.
             const tick = scriptedDamage.get(event.hurtEntity.id);
@@ -458,9 +609,9 @@ try {
             if (previous === typeId) continue;
 
             heldType.set(player.id, typeId);
-            if (isSaber(item)) {
+            if (weaponOf(item)) {
                 showMode(player);
-            } else if (previous && SABER_DAMAGE[previous]) {
+            } else if (previous && WEAPONS[previous]) {
                 // Se guardo el sable: el action bar vuelve a quedar libre.
                 try { player.onScreenDisplay.setActionBar(""); } catch (_) {}
             }
@@ -475,7 +626,7 @@ try {
 try {
     system.runInterval(() => {
         for (const player of world.getPlayers()) {
-            if (!isSaber(getHeldItem(player))) continue;
+            if (!weaponOf(getHeldItem(player))) continue;
             showMode(player);
         }
     }, 40);

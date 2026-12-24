@@ -1,0 +1,21 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:structure_set": {
+    "description": {
+      "identifier": "udaw:manor"
+    },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 15880716,
+      "separation": 24,
+      "spacing": 60,
+      "spread_type": "linear"
+    },
+    "structures": [
+      {
+        "structure": "udaw:manor",
+        "weight": 1
+      }
+    ]
+  }
+}

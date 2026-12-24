@@ -11,6 +11,15 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Mansion del noble (`scripts/entities/manor.js`)
+- Estructura nueva y rara en llanuras: patio con barricada, comedor, vestibulo, armeria, dormitorio, estudio, torre y sotano. La puso un noble que pagaba armas para la guerra; sus guardias cayeron y siguen de guardia.
+- 11 enemigos repartidos por salas: soldados infectados, zombis comunes y el golem zombi en el sotano. Cada sala se llena al entrar y quien muere no vuelve.
+- La llave (`udaw:manor_key`) esta en el dormitorio y abre la reja de la camara. Sin ella no se pueden romper ni la reja ni el cofre.
+- En el estudio hay una carta firmada, traducida a los 5 idiomas.
+- Botin en `loot_tables/chests/manor_*.json`. `manor_vault` y `manor_study` llevan un premio provisional hasta que existan la Kalthoff y la Lorenzoni.
+- La casa y el sotano los genera `tools/build-manor.py`. El sotano lo coloca el script cuando se acerca un jugador.
+- Para probarla en terreno llano y despejado: `/scriptevent udaw:manor`.
+
 ### Arreglos tras la primera prueba
 - La explosion del zombi TNT respeta la regla `mobGriefing`: en `false` hace el mismo daño, pero no rompe bloques.
 - El cuerpo de un zombi soldado abatido conserva su aspecto de zombi; antes se veia como el soldado vivo.

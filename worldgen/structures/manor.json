@@ -1,0 +1,35 @@
+{
+  "format_version": "1.21.20",
+  "minecraft:jigsaw": {
+    "description": {
+      "identifier": "udaw:manor"
+    },
+    "start_height": {
+      "processor_type": "constant",
+      "type": "constant",
+      "value": {
+        "absolute": 0
+      }
+    },
+    "biome_filters": [
+      {
+        "all_of": [
+          {
+            "any_of": [
+              {
+                "test": "has_biome_tag",
+                "operator": "==",
+                "value": "plains"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "step": "surface_structures",
+    "terrain_adaptation": "beard_thin",
+    "start_pool": "udaw:manor_pool",
+    "max_depth": 1,
+    "heightmap_projection": "world_surface"
+  }
+}

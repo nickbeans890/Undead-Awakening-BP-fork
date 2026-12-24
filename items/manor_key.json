@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "udaw:manor_key"
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "%item.udaw.manor_key"
+      },
+      "minecraft:icon": "manor_key",
+      "minecraft:max_stack_size": 1
+    }
+  }
+}

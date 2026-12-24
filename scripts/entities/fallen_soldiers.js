@@ -142,8 +142,8 @@ export function returnWithRaid(zombie, who, players) {
 
 function stepRisen(s) {
   const { entity } = s;
-  // Sin nadie cerca, se marcha: volvera en una raid. Los de la raid en curso se quedan.
-  if (entity.hasTag("udaw_raid_zombie")) return;
+  // Sin nadie cerca, se marcha: volvera en una raid. Los de la raid en curso y los de la mansion se quedan.
+  if (entity.hasTag("udaw_raid_zombie") || entity.hasTag("udaw_manor_guard")) return;
   s.alone = around(entity, FORGET_RANGE).length ? 0 : s.alone + 20;
   if (s.alone < FORGET_TIME) return;
   writeRoster([...readRoster(), [s.name, s.kind, s.day]]);

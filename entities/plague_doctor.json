@@ -1,0 +1,224 @@
+{
+  "format_version": "1.26.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:plague_doctor",
+      "is_summonable": true,
+      "is_spawnable": true
+    },
+    "component_groups": {
+      "udaw:walk": {
+        "minecraft:movement": {
+          "value": 0.32
+        }
+      },
+      "udaw:busy": {
+        "minecraft:movement": {
+          "value": 0.0
+        }
+      },
+      "udaw:tend": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 24,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_patient"
+              },
+              "max_dist": 24
+            }
+          ]
+        },
+        "minecraft:behavior.move_towards_target": {
+          "priority": 2,
+          "within_radius": 24
+        }
+      }
+    },
+    "components": {
+      "minecraft:annotation.open_door": {},
+      "minecraft:tameable": {
+        "probability": 1.0,
+        "tame_items": [
+          "minecraft:gold_ingot"
+        ]
+      },
+      "minecraft:behavior.follow_owner": {
+        "priority": 4,
+        "speed_multiplier": 1,
+        "start_distance": 7,
+        "stop_distance": 4,
+        "can_teleport": true
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.look_at_player": {
+        "look_distance": 8,
+        "look_time": {
+          "min": 1,
+          "max": 2
+        },
+        "priority": 12
+      },
+      "minecraft:behavior.open_door": {
+        "close_door_after": true,
+        "priority": 7
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 6,
+        "speed_multiplier": 1.0
+      },
+      "minecraft:behavior.random_look_around": {
+        "look_distance": 8,
+        "priority": 11
+      },
+      "minecraft:breathable": {
+        "suffocate_time": 0,
+        "total_supply": 15
+      },
+      "minecraft:can_climb": {},
+      "minecraft:collision_box": {
+        "height": 2.1,
+        "width": 0.6
+      },
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:follow_range": {
+        "value": 64
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "deals_damage": "no",
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "udaw_musket_ball"
+              }
+            }
+          }
+        ]
+      },
+      "minecraft:health": {
+        "max": 24,
+        "value": 24
+      },
+      "minecraft:hurt_on_condition": {
+        "damage_conditions": [
+          {
+            "cause": "lava",
+            "damage_per_tick": 4,
+            "filters": {
+              "operator": "==",
+              "test": "in_lava",
+              "subject": "self",
+              "value": true
+            }
+          }
+        ]
+      },
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:jump.static": {},
+      "minecraft:movement.basic": {},
+      "minecraft:nameable": {},
+      "minecraft:navigation.walk": {
+        "avoid_water": true,
+        "can_open_doors": true,
+        "can_pass_doors": true,
+        "can_path_over_water": true,
+        "can_walk": true,
+        "is_amphibious": true
+      },
+      "minecraft:persistent": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:type_family": {
+        "family": [
+          "villager",
+          "mob",
+          "udaw_medic"
+        ]
+      },
+      "minecraft:behavior.avoid_mob_type": {
+        "priority": 3,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "monster"
+            },
+            "max_dist": 7,
+            "walk_speed_multiplier": 1.1,
+            "sprint_speed_multiplier": 1.35
+          }
+        ]
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "remove": {
+          "component_groups": [
+            "udaw:busy",
+            "udaw:tend"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:walk"
+          ]
+        }
+      },
+      "udaw:follow": {
+        "remove": {
+          "component_groups": [
+            "udaw:busy",
+            "udaw:tend"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:walk"
+          ]
+        }
+      },
+      "udaw:tend": {
+        "remove": {
+          "component_groups": [
+            "udaw:busy"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:walk",
+            "udaw:tend"
+          ]
+        }
+      },
+      "udaw:busy": {
+        "remove": {
+          "component_groups": [
+            "udaw:walk",
+            "udaw:tend"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:busy"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { system } from "@minecraft/server";
 const ITEM_ID = "udaw:battle_horn";
 const MUSKETEER = "udaw:musketeer";
 const SECOND_SQUAD_TYPES = [MUSKETEER, "udaw:pikeman", "udaw:swordman"];
+const DOCTOR = "udaw:plague_doctor";
 const SQUAD_SIZE = 5;
 const ARRIVAL_DELAY = 200;
 const DEPARTURE_DELAY = 6000;
@@ -22,9 +23,9 @@ function setUpFollower(entity, player) {
     }
 }
 
-function spawnSquad(player, typeId, squadIndex, members) {
+function spawnSquad(player, typeId, squadIndex, members, size = SQUAD_SIZE) {
     const center = player.location;
-    const spacing = squadIndex === 0 ? 3 : -3;
+    const spacing = [3, -3, 0][squadIndex];
     const offsets = [
         [0, 0],
         [2, 0],
@@ -33,7 +34,7 @@ function spawnSquad(player, typeId, squadIndex, members) {
         [0, -2],
     ];
 
-    for (const [dx, dz] of offsets) {
+    for (const [dx, dz] of offsets.slice(0, size)) {
         const location = {
             x: center.x + spacing + dx,
             y: center.y,
@@ -58,8 +59,9 @@ function callReinforcements(player) {
     const otherType = SECOND_SQUAD_TYPES[Math.floor(Math.random() * SECOND_SQUAD_TYPES.length)];
     spawnSquad(player, MUSKETEER, 0, members);
     spawnSquad(player, otherType, 1, members);
+    spawnSquad(player, DOCTOR, 2, members, 1);
 
-    if (members.length < SQUAD_SIZE * 2) {
+    if (members.length < SQUAD_SIZE * 2 + 1) {
         player.sendMessage({ translate: "udaw.battle_horn.partial" });
     }
 

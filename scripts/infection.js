@@ -174,6 +174,11 @@ function traceInfection(player, zid, nxt){
     console.warn("[infection] "+player.name+" "+zid+" -> "+nxt);
 }
 
+/** Cura de fuera de la comida (el medico). */
+export function treatInfection(player, points){
+    if(getInf(player)>0) setInf(player, getInf(player) - points);
+}
+
 function addInf(player, points){
     if(!player || !points) return getInf(player);
     const nxt = setInf(player, getInf(player) + points);

@@ -11,6 +11,13 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Medico de la plaga (`udaw:plague_doctor`)
+- Llega con el cuerno de batalla, uno por llamada. El del huevo se recluta con un lingote de oro.
+- No pelea y huye de los monstruos. Va hasta la tropa mas herida (por debajo del 75 %) y le cura 8 de vida.
+- Al jugador le basta con tenerlo a 7 bloques: 2 corazones y 8 puntos menos de infeccion, como mucho cada 35 s.
+- El olor del remedio atrae a los dos zombis mas cercanos: hay que protegerlo.
+- El camino hasta el paciente lo hace el motor, persiguiendo la etiqueta `udaw_patient`.
+
 ### El jinete te observa
 - Evento raro (`udaw:headless_watcher`): de noche y al raso, el jinete aparece a 30-44 bloques, quieto y mirandote. No ataca, no es jefe y no tiene musica. Un relincho lejano es la unica pista.
 - Se desvanece si lo miras 4 s, si te acercas a menos de 20 bloques o si le disparas: la bala o flecha no llega a tocarlo.

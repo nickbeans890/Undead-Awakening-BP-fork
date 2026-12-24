@@ -32,6 +32,7 @@ import "./oil_bottle.js";
 import "./entities/abordador.js";
 import "./entities/fisherman.js";
 import "./entities/squad.js";
+import "./entities/plague_doctor.js";
 import "./battle_horn.js";
 import "./entities/headless_rider.js";
 import "./entities/headless_watcher.js";

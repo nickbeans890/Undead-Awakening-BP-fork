@@ -1,0 +1,305 @@
+{
+  "format_version": "1.21.132",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:zombie_ballast",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "spawn_category": "monster",
+      "properties": {
+        "udaw:act": {
+          "type": "int",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:corpse_transform": {
+        "minecraft:transformation": {
+          "into": "udaw:corpse_zombie_ballast",
+          "delay": {
+            "value": 0.05
+          }
+        }
+      },
+      "udaw:free": {
+        "minecraft:movement": {
+          "value": 0.14
+        },
+        "minecraft:underwater_movement": {
+          "value": 0.07
+        },
+        "minecraft:collision_box": {
+          "height": 1.9,
+          "width": 0.7
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 0,
+          "melee_fov": 90,
+          "track_target": true,
+          "attack_types": "melee",
+          "random_stop_interval": 0,
+          "reach_multiplier": 2,
+          "attack_once": false,
+          "require_complete_path": false,
+          "cooldown_time": 1
+        }
+      },
+      "udaw:busy": {
+        "minecraft:movement": {
+          "value": 0.0
+        },
+        "minecraft:underwater_movement": {
+          "value": 0.0
+        },
+        "minecraft:collision_box": {
+          "height": 1.9,
+          "width": 0.7
+        }
+      }
+    },
+    "components": {
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "range": 16,
+        "value": 8
+      },
+      "minecraft:health": {
+        "value": 40,
+        "max": 40
+      },
+      "minecraft:movement": {
+        "value": 0.14
+      },
+      "minecraft:jump.static": {
+        "jump_power": 0.42
+      },
+      "minecraft:can_climb": {},
+      "minecraft:physics": {
+        "has_collision": true,
+        "has_gravity": true
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 6
+      },
+      "minecraft:behavior.look_at_target": {
+        "look_distance": 50,
+        "probability": 0.02,
+        "angle_of_view_vertical": 360,
+        "angle_of_view_horizontal": 360
+      },
+      "minecraft:attack": {
+        "damage": 5
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:behavior.move_towards_target": {
+        "within_radius": 24,
+        "priority": 1
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 0,
+        "must_see": false,
+        "must_see_forget_duration": 5,
+        "reselect_targets": true,
+        "within_radius": 64,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "player"
+            },
+            "max_dist": 64
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "illager"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "ravager"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "evoker"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "villager"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "snowgolem"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "irongolem"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "witch"
+            },
+            "max_dist": 32
+          }
+        ]
+      },
+      "minecraft:behavior.random_look_around": {
+        "look_distance": 60
+      },
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:collision_box": {
+        "height": 1.9,
+        "width": 0.7
+      },
+      "minecraft:type_family": {
+        "family": [
+          "mob",
+          "zombie",
+          "monster"
+        ]
+      },
+      "minecraft:target_nearby_sensor": {
+        "must_see": false,
+        "inside_range": 1,
+        "outside_range": 200
+      },
+      "minecraft:navigation.walk": {
+        "avoid_damage_blocks": true,
+        "avoid_portals": true,
+        "avoid_sun": false,
+        "avoid_water": false,
+        "can_breach": false,
+        "can_break_doors": false,
+        "can_jump": true,
+        "can_open_doors": false,
+        "can_open_iron_doors": false,
+        "can_pass_doors": true,
+        "can_path_from_air": true,
+        "can_path_over_lava": false,
+        "can_path_over_water": false,
+        "can_sink": true,
+        "can_swim": false,
+        "can_walk": true,
+        "can_walk_in_lava": false,
+        "is_amphibious": true
+      },
+      "minecraft:despawn": {
+        "despawn_from_chance": true,
+        "despawn_from_distance": {
+          "min_distance": 50,
+          "max_distance": 128
+        },
+        "despawn_from_inactivity": true,
+        "despawn_from_simulation_edge": true,
+        "min_range_inactivity_timer": 30,
+        "min_range_random_chance": 800,
+        "remove_child_entities": false
+      },
+      "minecraft:movement.basic": {
+        "max_turn": 30
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/zombie_ballast.json"
+      },
+      "minecraft:on_death": {
+        "event": "udaw:become_corpse",
+        "target": "self"
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0,
+        "breathes_water": true,
+        "breathes_air": true
+      }
+    },
+    "events": {
+      "udaw:become_corpse": {
+        "add": {
+          "component_groups": [
+            "udaw:corpse_transform"
+          ]
+        }
+      },
+      "udaw:free": {
+        "remove": {
+          "component_groups": [
+            "udaw:busy"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:free"
+          ]
+        }
+      },
+      "udaw:busy": {
+        "remove": {
+          "component_groups": [
+            "udaw:free"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:busy"
+          ]
+        }
+      },
+      "minecraft:entity_spawned": {
+        "remove": {
+          "component_groups": [
+            "udaw:busy"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:free"
+          ]
+        }
+      }
+    }
+  }
+}

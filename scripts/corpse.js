@@ -52,6 +52,9 @@ const CORPSE_MAP = new Map([
     ["udaw:zombiewc", "udaw:corpse_zombiewc"],
     ["udaw:zombie_fisher", "udaw:corpse_zombie_fisher"],
     ["udaw:zombie_boarder", "udaw:corpse_zombie_boarder"],
+    ["udaw:zombie_ballast", "udaw:corpse_zombie_ballast"],
+    ["udaw:zombie_caulker", "udaw:corpse_zombie_caulker"],
+    ["udaw:zombie_lantern", "udaw:corpse_zombie_lantern"],
     ["udaw:plzombie", "udaw:corpse_plzombie"],
     ["udaw:pillagerzombie", "udaw:corpse_pillagerzombie"],
     ["udaw:vindicatorzombie", "udaw:corpse_vindicatorzombie"],
@@ -71,8 +74,8 @@ const CORPSE_IDS = new Set([
 
 // Entidades auxiliares que mueren a proposito y no son cadaveres: los
 // donantes de XP (mueren un tick despues de crearlos para que el motor
-// suelte sus orbes de experiencia).
-const IGNORED_DEATHS = new Set(["udaw:xp_donor", "udaw:xp_donor_big"]);
+// suelte sus orbes de experiencia). La mina revienta: no deja cuerpo.
+const IGNORED_DEATHS = new Set(["udaw:xp_donor", "udaw:xp_donor_big", "udaw:zombie_mine"]);
 
 const MAX_CORPSES = 16;
 const GROUND_SCAN = 8;

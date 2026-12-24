@@ -11,6 +11,14 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Zombis del mar
+- **Lastre** (`ballast.js`): camina por el fondo, se impulsa hasta 9 bloques, agarra a quien nade por encima y lo hunde. Suelta con 3 golpes o 9 de daño y queda aturdido (recibe el doble). Como mucho sujeta 7,5 s.
+- **Calafate** (`caulker.js`): se pega bajo el barco y le quita 5 de casco cada 2 s. Se oye a bordo y sale un aviso. Nunca baja el casco del 20 %; pegarle lo interrumpe. Maximo 2 por barco, y solo si hay alguien cerca.
+- **Mina** (`drift_mine.js`): flota hacia barcos y nadadores y revienta al tocarlos o al morir. Al casco le quita siempre 45. Unas hacen saltar a otras. Respeta `mobGriefing`.
+- **Farolero** (`lantern_bearer.js`): solo aparece en el oceano las noches de niebla. Su luz parece un barco; a 13 bloques se descubre y salen de 3 a 6 ahogados alrededor.
+- Lastre, Calafate y Mina aparecen en los oceanos, con menos frecuencia que el abordador.
+- `sea_kit.js` reune lo comun: flotar, nadar a velocidad fija y medir distancias al casco.
+
 ### Mansion del noble (`scripts/entities/manor.js`)
 - Estructura nueva y rara en llanuras: patio con barricada, comedor, vestibulo, armeria, dormitorio, estudio, torre y sotano. La puso un noble que pagaba armas para la guerra; sus guardias cayeron y siguen de guardia.
 - 11 enemigos repartidos por salas: soldados infectados, zombis comunes y el golem zombi en el sotano. Cada sala se llena al entrar y quien muere no vuelve.

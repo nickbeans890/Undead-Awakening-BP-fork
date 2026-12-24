@@ -706,6 +706,12 @@ function notify(s, players, text) {
     }
 }
 
+/** Aviso en rojo a quien vaya a bordo o al lado del barco. */
+export function warnCrew(ship, key) {
+    const s = register(ship);
+    notify(s, ship.dimension.getPlayers({ location: ship.location, maxDistance: 14 }), raw({ text: "§c" }, { translate: key }));
+}
+
 /** Dispara el piloto o cualquier jugador sentado a bordo. */
 function fire(s, player) {
     const ship = s.ship;

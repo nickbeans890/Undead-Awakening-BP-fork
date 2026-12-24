@@ -1,0 +1,106 @@
+{
+  "format_version": "1.21.132",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:zombie_mine",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "spawn_category": "monster",
+      "properties": {
+        "udaw:act": {
+          "type": "int",
+          "range": [
+            0,
+            1
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:gone": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "range": 16,
+        "value": 8
+      },
+      "minecraft:health": {
+        "value": 12,
+        "max": 12
+      },
+      "minecraft:movement": {
+        "value": 0
+      },
+      "minecraft:physics": {
+        "has_collision": true,
+        "has_gravity": true
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:collision_box": {
+        "height": 0.9,
+        "width": 1.1
+      },
+      "minecraft:type_family": {
+        "family": [
+          "mob",
+          "zombie",
+          "monster"
+        ]
+      },
+      "minecraft:despawn": {
+        "despawn_from_chance": true,
+        "despawn_from_distance": {
+          "min_distance": 50,
+          "max_distance": 128
+        },
+        "despawn_from_inactivity": true,
+        "despawn_from_simulation_edge": true,
+        "min_range_inactivity_timer": 30,
+        "min_range_random_chance": 800,
+        "remove_child_entities": false
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/zombie_mine.json"
+      },
+      "minecraft:on_death": {
+        "event": "udaw:gone",
+        "target": "self"
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0,
+        "breathes_water": true,
+        "breathes_air": true
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.8
+      }
+    },
+    "events": {
+      "udaw:gone": {
+        "add": {
+          "component_groups": [
+            "udaw:gone"
+          ]
+        }
+      },
+      "udaw:free": {}
+    }
+  }
+}

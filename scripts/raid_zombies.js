@@ -2,6 +2,7 @@ import { world, system, GameMode, EquipmentSlot } from "@minecraft/server";
 import * as MC from "@minecraft/server";
 import { t, tr } from "./i18n.js";
 import { golemEntrance } from "./entities/zombie_golem.js";
+import { takeFallen, returnWithRaid } from "./entities/fallen_soldiers.js";
 
 const RAID_ITEM_ID = "udaw:raid_bottle";
 const RAID_SCAN_RANGE = 120;
@@ -22,6 +23,8 @@ const VINDICATOR_ZOMBIE = "udaw:vindicatorzombie";
 const EVOCATOR_ZOMBIE = "udaw:evocatorzombie";
 const ZOMBIE_CUIRASSIER = "udaw:zombie_cuirassier";
 const ZOMBIE_GOLEM = "udaw:zombie_golem";
+const ZOMBIE_SOLDIER = "udaw:zombie_soldier";
+const OWN_ENTRANCE = new Set([ZOMBIE_GOLEM, ZOMBIE_SOLDIER]);
 
 // Composicion de las oleadas: el NUMERO de zombis no cambia, cambia el TIPO.
 // Cada oleada mete un tipo nuevo y sube la proporcion de los mas peligrosos,
@@ -269,8 +272,8 @@ function applyRaidSpawnEffects(entity, deathModeResistance = false) {
     const apply = () => {
         try {
             if (!isEntityValid(entity)) return;
-            // El golem tiene otro esqueleto y su propia salida del suelo
-            if (entity.typeId !== ZOMBIE_GOLEM) entity.playAnimation(RAID_SPAWN_ANIMATION);
+            // Tienen otro esqueleto y su propia salida del suelo
+            if (!OWN_ENTRANCE.has(entity.typeId)) entity.playAnimation(RAID_SPAWN_ANIMATION);
         } catch {}
         try {
             if (!isEntityValid(entity)) return;
@@ -945,6 +948,16 @@ function startWave(player, waveNumber) {
             register(horse);
         }
     };
+
+    // Tropas del jugador que se levantaron y nadie remato: vuelven con la horda
+    if (waveNumber >= 2) {
+        for (const who of takeFallen(2)) {
+            const soldier = spawnRaidEntity(dimension, base, ZOMBIE_SOLDIER, directionVec);
+            if (!soldier) continue;
+            register(soldier);
+            returnWithRaid(soldier, who, getNearbyPlayers(player));
+        }
+    }
 
     if (isDeath) {
         const deathInfantryMix = DEATH_INFANTRY_MIX[waveNumber] || [];

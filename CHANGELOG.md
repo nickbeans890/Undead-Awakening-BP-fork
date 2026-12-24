@@ -11,6 +11,13 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Los caidos vuelven (`udaw:zombie_soldier`)
+- Espadachines, piqueros y mosqueteros tienen nombre propio. Si un zombi mata a uno, su cuerpo queda en el suelo 12 s y tiene un 60 % de levantarse como zombi, con el mismo nombre y su arma. Los ultimos 3 s se sacude.
+- Se evita quemando el cuerpo (la botella de aceite sirve) o si el medico llega a tiempo.
+- 28 de vida y 5 de daño. Al mosquetero le queda una ultima bala.
+- Si se levanta y pasa un minuto sin jugadores a 72 bloques, se marcha y vuelve en una raid, desde la oleada 2 y como mucho dos por oleada, con un aviso que dice quien es. Se recuerdan 12.
+- Deja una placa (`udaw:dog_tag`) con su nombre, su oficio y el dia en que cayo, para colgarla en un marco.
+
 ### Medico de la plaga (`udaw:plague_doctor`)
 - Llega con el cuerno de batalla, uno por llamada. El del huevo se recluta con un lingote de oro.
 - No pelea y huye de los monstruos. Va hasta la tropa mas herida (por debajo del 75 %) y le cura 8 de vida.

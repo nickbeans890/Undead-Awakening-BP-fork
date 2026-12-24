@@ -33,6 +33,7 @@ const XP_TYPES = new Set([
     "udaw:zombiecomun",
     "udaw:zombie_cuirassier",
     "udaw:zombie_golem",
+    "udaw:zombie_soldier",
     "udaw:zombierange",
     "udaw:zombieminer",
     "udaw:zombie_lance",

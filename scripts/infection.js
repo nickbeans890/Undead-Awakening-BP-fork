@@ -146,6 +146,7 @@ function bar(v){
 const HIT_POINTS = new Map([
     ["udaw:zombie_cuirassier", 5],   // coracero
     ["udaw:zombie_golem", 5],        // golem
+    ["udaw:zombie_soldier", 4],      // tropa caida
     ["udaw:zombierange", 4],         // arquero
     ["udaw:zombie_lance", 4],        // lanza
     ["udaw:plzombie", 4],            // plaga

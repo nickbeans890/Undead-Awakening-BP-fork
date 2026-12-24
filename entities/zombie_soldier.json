@@ -1,0 +1,241 @@
+{
+  "format_version": "1.21.132",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:zombie_soldier",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "spawn_category": "monster",
+      "properties": {
+        "udaw:kind": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "minecraft:raid_configuration": {
+        "minecraft:dweller": {
+          "dwelling_type": "village",
+          "dweller_role": "hostile",
+          "update_interval_base": 60,
+          "update_interval_variant": 40,
+          "can_find_poi": false,
+          "can_migrate": true,
+          "first_founding_reward": 0
+        },
+        "minecraft:behavior.move_to_village": {
+          "priority": 5,
+          "speed_multiplier": 1.0,
+          "goal_radius": 2.0
+        },
+        "minecraft:ambient_sound_interval": {
+          "value": 2.0,
+          "range": 4.0,
+          "event_name": "ambient.in.raid"
+        }
+      },
+      "minecraft:raid_persistence": {
+        "minecraft:persistent": {}
+      }
+    },
+    "components": {
+      "minecraft:health": {
+        "value": 28,
+        "max": 28
+      },
+      "minecraft:movement": {
+        "value": 0.27
+      },
+      "minecraft:annotation.break_door": {
+        "break_time": 5,
+        "min_difficulty": "normal"
+      },
+      "minecraft:jump.static": {
+        "jump_power": 0.42
+      },
+      "minecraft:can_climb": {},
+      "minecraft:physics": {
+        "has_collision": true,
+        "has_gravity": true
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 6
+      },
+      "minecraft:behavior.look_at_target": {
+        "look_distance": 50,
+        "probability": 0.02,
+        "angle_of_view_vertical": 360,
+        "angle_of_view_horizontal": 360
+      },
+      "minecraft:attack": {
+        "damage": 5
+      },
+      "minecraft:behavior.move_towards_target": {
+        "within_radius": 10,
+        "priority": 1
+      },
+      "minecraft:behavior.break_door": {
+        "priority": 0,
+        "speed_multiplier": 2
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 0,
+        "must_see": false,
+        "must_see_forget_duration": 5,
+        "reselect_targets": true,
+        "within_radius": 64,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "player"
+            },
+            "max_dist": 64
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "illager"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "ravager"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "evoker"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "villager"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "snowgolem"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "irongolem"
+            },
+            "max_dist": 32
+          },
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "witch"
+            },
+            "max_dist": 32
+          }
+        ]
+      },
+      "minecraft:behavior.random_look_around": {
+        "look_distance": 60
+      },
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:collision_box": {
+        "height": 2,
+        "width": 0.5
+      },
+      "minecraft:type_family": {
+        "family": [
+          "mob",
+          "zombie",
+          "monster"
+        ]
+      },
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "range": 16,
+        "value": 8
+      },
+      "minecraft:behavior.melee_attack": {
+        "melee_fov": 90,
+        "track_target": true,
+        "attack_types": "melee",
+        "random_stop_interval": 0,
+        "reach_multiplier": 1.8,
+        "attack_once": false,
+        "require_complete_path": false,
+        "cooldown_time": 1,
+        "priority": 2
+      },
+      "minecraft:target_nearby_sensor": {
+        "must_see": false,
+        "inside_range": 1,
+        "outside_range": 40
+      },
+      "minecraft:navigation.climb": {
+        "avoid_damage_blocks": true,
+        "avoid_portals": true,
+        "avoid_sun": false,
+        "avoid_water": true,
+        "blocks_to_avoid": [],
+        "can_breach": false,
+        "can_break_doors": true,
+        "can_jump": true,
+        "can_open_doors": false,
+        "can_open_iron_doors": false,
+        "can_pass_doors": true,
+        "can_path_from_air": true,
+        "can_path_over_lava": false,
+        "can_path_over_water": true,
+        "can_sink": true,
+        "can_swim": false,
+        "can_walk": true,
+        "can_walk_in_lava": false,
+        "is_amphibious": false
+      },
+      "minecraft:movement.basic": {
+        "max_turn": 30
+      },
+      "minecraft:can_join_raid": {},
+      "minecraft:persistent": {},
+      "minecraft:nameable": {}
+    },
+    "events": {
+      "minecraft:spawn_for_raid": {
+        "add": {
+          "component_groups": [
+            "minecraft:raid_configuration",
+            "minecraft:raid_persistence"
+          ]
+        }
+      }
+    }
+  }
+}

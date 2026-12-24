@@ -1,0 +1,97 @@
+{
+    "format_version": "1.21.132",
+    "minecraft:entity": {
+        "description": {
+            "identifier": "udaw:corpse_zombietnt_unarmed",
+            "is_spawnable": false,
+            "is_summonable": true,
+            "properties": {
+                "udaw:corpse_flap": {
+                    "type": "float",
+                    "range": [
+                        0.0,
+                        1.0
+                    ],
+                    "default": 0.0,
+                    "client_sync": true
+                },
+                "udaw:corpse_push_yaw": {
+                    "type": "float",
+                    "range": [
+                        -180.0,
+                        180.0
+                    ],
+                    "default": 0.0,
+                    "client_sync": true
+                },
+                "udaw:corpse_push": {
+                    "type": "float",
+                    "range": [
+                        0.0,
+                        1.0
+                    ],
+                    "default": 0.0,
+                    "client_sync": true
+                },
+                "udaw:corpse_seed": {
+                    "type": "int",
+                    "range": [
+                        0,
+                        999
+                    ],
+                    "default": 0,
+                    "client_sync": true
+                }
+            }
+        },
+        "components": {
+            "minecraft:health": {
+                "value": 1,
+                "max": 1
+            },
+            "minecraft:damage_sensor": {
+                "triggers": [
+                    {
+                        "cause": "all",
+                        "deals_damage": "no"
+                    }
+                ]
+            },
+            "minecraft:physics": {
+                "has_collision": true,
+                "has_gravity": true
+            },
+            "minecraft:movement": {
+                "value": 0.1
+            },
+            "minecraft:collision_box": {
+                "width": 0.7,
+                "height": 0.35
+            },
+            "minecraft:pushable_by_entity": {},
+            "minecraft:pushable_by_block": {},
+            "minecraft:timer": {
+                "time": 15.0,
+                "looping": false,
+                "time_down_event": {
+                    "event": "udaw:despawn",
+                    "target": "self"
+                }
+            }
+        },
+        "component_groups": {
+            "udaw:despawned": {
+                "minecraft:instant_despawn": {}
+            }
+        },
+        "events": {
+            "udaw:despawn": {
+                "add": {
+                    "component_groups": [
+                        "udaw:despawned"
+                    ]
+                }
+            }
+        }
+    }
+}

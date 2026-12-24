@@ -170,7 +170,7 @@
                 ]
             },
             "minecraft:behavior.melee_attack": {
-                "priority": 3,
+                "priority": 0,
                 "melee_fov": 90,
                 "track_target": true,
                 "attack_types": "melee",

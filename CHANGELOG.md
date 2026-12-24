@@ -21,6 +21,18 @@ Todas las versiones relevantes de Undead Awakening.
 - La casa y el sotano los genera `tools/build-manor.py`. El sotano lo coloca el script cuando se acerca un jugador.
 - Para probarla en terreno llano y despejado: `/scriptevent udaw:manor`.
 
+### Zombis: cada uno estorba a su manera
+- `scripts/entities/zombie_kit.js` reune lo comun: turnos, movimientos que se cortan solos, indefensos (doble dano) y presos. La postura viaja al cliente en `udaw:act`.
+- **Lancero** (`lancer.js`): baja la lanza, avisa y carga en linea recta. Si falla y da contra un muro se queda clavado 3,5 s recibiendo el doble de dano. Se quitan sus grupos y eventos `ch:`, que apuntaban a componentes inexistentes.
+- **Comun** (`zombie_common.js`), sorteado al aparecer: sin piernas (12 %, cabe por huecos de un bloque y frena al golpear), agarrador (12 %, te sujeta hasta 3,5 s y llama a los de alrededor; suelta con 5 de dano) y el que se hace el muerto (8 %, solo si nadie lo ve aparecer). Los que ya estaban en el mundo siguen normales.
+- **Pala** (`digger.js`): cava, avanza bajo tierra blanda como un monticulo y sale debajo de ti. Golpear el monticulo lo saca aturdido.
+- **TNT** (`barrel_thrower.js`): el 40 % lanza el barril encendido y sigue a punetazos. Con fuego explota casi en el acto y hiere a los suyos. Respeta `mobGriefing`.
+- **Flechas e incendiario** (`archers.js`): tres arqueros o mas sueltan una lluvia de flechas avisada con un circulo; no lo intentan si estas a cubierto. Con un incendiario cerca las flechas arden. El incendiario que muere ardiendo deja un charco de fuego que no quema bloques.
+- Se combinan: el lancero carga antes contra quien este agarrado, y una flecha ardiendo revienta a un zombi TNT.
+- Cadaveres propios para el sin piernas, el que muere tumbado y el TNT sin barril.
+- Abordador y pescador: mismo fallo de prioridades que los soldados (`melee_attack` detras de `move_towards_target`), corregido. Ya no escriben mensajes de depuracion en la consola.
+- Para probar los comunes: `/summon udaw:zombiecomun ~ ~ ~5 0 0 udaw:spawn_legless` (o `udaw:spawn_grabber`, `udaw:spawn_feigner`).
+
 ### Arreglos tras la primera prueba
 - Los soldados infectados ya golpean: `move_towards_target` tenia mas prioridad que `melee_attack` y se movian alrededor del objetivo sin llegar a atacar.
 - La explosion del zombi TNT respeta la regla `mobGriefing`: en `false` hace el mismo daño, pero no rompe bloques.

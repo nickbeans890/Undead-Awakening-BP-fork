@@ -7,7 +7,23 @@
             "identifier": "udaw:zombietnt",
             "is_spawnable": true,
             "is_summonable": true,
-            "spawn_category": "monster"
+            "spawn_category": "monster",
+            "properties": {
+                "udaw:act": {
+                    "type": "int",
+                    "range": [
+                        0,
+                        1
+                    ],
+                    "default": 0,
+                    "client_sync": true
+                },
+                "udaw:armed": {
+                    "type": "bool",
+                    "default": true,
+                    "client_sync": true
+                }
+            }
         },
         "component_groups": {
             "minecraft:timer_exploding": {
@@ -37,33 +53,84 @@
                         "value": 0.05
                     }
                 }
+            },
+            "udaw:free": {
+                "minecraft:movement": {
+                    "value": 0.25
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
+                },
+                "minecraft:behavior.melee_attack": {
+                    "melee_fov": 90,
+                    "track_target": true,
+                    "random_stop_interval": 0,
+                    "reach_multiplier": 0,
+                    "attack_once": false,
+                    "require_complete_path": false,
+                    "cooldown_time": 0
+                },
+                "minecraft:attack": {
+                    "damage": 0,
+                    "effect_name": "slowness",
+                    "effect_duration": 3
+                }
+            },
+            "udaw:busy": {
+                "minecraft:movement": {
+                    "value": 0.0
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
+                },
+                "minecraft:attack": {
+                    "damage": 0
+                }
+            },
+            "udaw:unarmed": {
+                "minecraft:movement": {
+                    "value": 0.25
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
+                },
+                "minecraft:behavior.melee_attack": {
+                    "melee_fov": 90,
+                    "track_target": true,
+                    "random_stop_interval": 0,
+                    "reach_multiplier": 2,
+                    "attack_once": false,
+                    "require_complete_path": false,
+                    "cooldown_time": 1,
+                    "priority": 0
+                },
+                "minecraft:attack": {
+                    "damage": 3
+                }
+            },
+            "udaw:corpse_unarmed": {
+                "minecraft:transformation": {
+                    "into": "udaw:corpse_zombietnt_unarmed",
+                    "delay": {
+                        "value": 0.05
+                    }
+                }
             }
         },
         "components": {
-            "minecraft:attack": {
-                "damage": 0,
-                "effect_name": "slowness",
-                "effect_duration": 3
-            },
-            "minecraft:behavior.melee_attack": {
-                "melee_fov": 90,
-                "track_target": true,
-                "random_stop_interval": 0,
-                "reach_multiplier": 0,
-                "attack_once": false,
-                "require_complete_path": false,
-                "cooldown_time": 0
-            },
             "minecraft:interact": {
                 "interactions": [
                     {}
                 ]
             },
-    "minecraft:ambient_sound_interval": {
-    "event_name": "ambient",
-    "range": 16,
-    "value": 8
-        }, 
+            "minecraft:ambient_sound_interval": {
+                "event_name": "ambient",
+                "range": 16,
+                "value": 8
+            },
             "minecraft:despawn": {
                 "despawn_from_chance": true,
                 "despawn_from_distance": {
@@ -96,8 +163,6 @@
             "minecraft:behavior.move_towards_target": {
                 "within_radius": 0
             },
-            
-            
             "minecraft:behavior.hurt_by_target": {
                 "priority": 3
             },
@@ -185,10 +250,13 @@
                 "height": 2,
                 "width": 0.5
             },
-            
-            
             "minecraft:type_family": {
-                "family": ["mob", "zombie", "zombietnt", "monster"]
+                "family": [
+                    "mob",
+                    "zombie",
+                    "zombietnt",
+                    "monster"
+                ]
             },
             "minecraft:target_nearby_sensor": {
                 "must_see": false,
@@ -242,17 +310,34 @@
         },
         "events": {
             "minecraft:start_exploding": {
-                "add": 
-                {
-                    "component_groups": [
-                        "minecraft:timer_exploding"
-                    ]
-                },
-                "remove": {
-                    "component_groups": [
-                        "udaw:exploding"
-                    ]
-                }
+                "sequence": [
+                    {
+                        "filters": {
+                            "all_of": [
+                                {
+                                    "test": "bool_property",
+                                    "domain": "udaw:armed",
+                                    "value": true
+                                },
+                                {
+                                    "test": "int_property",
+                                    "domain": "udaw:act",
+                                    "value": 0
+                                }
+                            ]
+                        },
+                        "add": {
+                            "component_groups": [
+                                "minecraft:timer_exploding"
+                            ]
+                        },
+                        "remove": {
+                            "component_groups": [
+                                "udaw:exploding"
+                            ]
+                        }
+                    }
+                ]
             },
             "udaw:explode_now": {
                 "remove": {
@@ -275,9 +360,86 @@
                 }
             },
             "udaw:become_corpse": {
+                "sequence": [
+                    {
+                        "filters": {
+                            "test": "bool_property",
+                            "domain": "udaw:armed",
+                            "value": true
+                        },
+                        "add": {
+                            "component_groups": [
+                                "udaw:corpse_transform"
+                            ]
+                        }
+                    },
+                    {
+                        "filters": {
+                            "test": "bool_property",
+                            "domain": "udaw:armed",
+                            "value": false
+                        },
+                        "add": {
+                            "component_groups": [
+                                "udaw:corpse_unarmed"
+                            ]
+                        }
+                    }
+                ]
+            },
+            "udaw:free": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:busy",
+                        "udaw:unarmed"
+                    ]
+                },
                 "add": {
                     "component_groups": [
-                        "udaw:corpse_transform"
+                        "udaw:free"
+                    ]
+                }
+            },
+            "udaw:busy": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:free",
+                        "udaw:unarmed",
+                        "minecraft:timer_exploding",
+                        "udaw:exploding"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:busy"
+                    ]
+                }
+            },
+            "udaw:disarm": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:free",
+                        "udaw:busy",
+                        "minecraft:timer_exploding",
+                        "udaw:exploding"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:unarmed"
+                    ]
+                }
+            },
+            "minecraft:entity_spawned": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:busy",
+                        "udaw:unarmed"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:free"
                     ]
                 }
             }

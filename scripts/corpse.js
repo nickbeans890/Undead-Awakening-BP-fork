@@ -58,7 +58,16 @@ const CORPSE_MAP = new Map([
     ["udaw:evocatorzombie", "udaw:corpse_evocatorzombie"],
     ["udaw:zombietnt", "udaw:corpse_zombietnt"],
 ]);
-const CORPSE_IDS = new Set(CORPSE_MAP.values());
+// Zombis cuyo cuerpo no es el normal de su tipo (sin piernas, tumbado, sin
+// barril): id del zombi -> cadaver. Lo apunta el script de cada zombi y tiene
+// que coincidir con la transformacion que elige su JSON.
+export const corpseLook = new Map();
+const CORPSE_IDS = new Set([
+    ...CORPSE_MAP.values(),
+    "udaw:corpse_zombiecomun_legless",
+    "udaw:corpse_zombiecomun_lying",
+    "udaw:corpse_zombietnt_unarmed",
+]);
 
 // Entidades auxiliares que mueren a proposito y no son cadaveres: los
 // donantes de XP (mueren un tick despues de crearlos para que el motor
@@ -545,7 +554,7 @@ try {
             const dead = event.deadEntity;
             if (!dead || !dead.isValid) return;
             if (IGNORED_DEATHS.has(dead.typeId)) return;
-            const corpseId = CORPSE_MAP.get(dead.typeId);
+            const corpseId = corpseLook.get(dead.id) ?? CORPSE_MAP.get(dead.typeId);
             if (!corpseId) {
                 // DIAGNOSTICO: avisa de los zombis que mueren sin estar en
                 // la lista de cadaveres, para saber que ids hay que cubrir.
@@ -657,3 +666,11 @@ try {
 system.runInterval(updateCorpses, 1);
 system.runInterval(agePendingDeaths, 1);
 system.runInterval(rescanCorpses, RESCAN_TICKS);
+
+try {
+    world.afterEvents.entityRemove.subscribe((event) => {
+        corpseLook.delete(event.removedEntityId);
+    });
+} catch (error) {
+    console.warn("[corpse] no se pudo suscribir a entityRemove:", error);
+}

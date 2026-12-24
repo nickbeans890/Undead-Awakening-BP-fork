@@ -5,9 +5,19 @@
             "identifier": "udaw:zombierange",
             "is_spawnable": true,
             "is_summonable": true,
-            "spawn_category": "monster"
+            "spawn_category": "monster",
+            "properties": {
+                "udaw:act": {
+                    "type": "int",
+                    "range": [
+                        0,
+                        1
+                    ],
+                    "default": 0,
+                    "client_sync": true
+                }
+            }
         },
-
         "component_groups": {
             "udaw:corpse_transform": {
                 "minecraft:transformation": {
@@ -28,17 +38,31 @@
                     "attack_radius_min": 10,
                     "target_in_sight_time": 1,
                     "set_persistent": true
-                    
                 },
                 "minecraft:shooter": {
                     "def": "minecraft:arrow"
                 },
-                "minecraft:is_charged": {
-                    
+                "minecraft:is_charged": {}
+            },
+            "udaw:free": {
+                "minecraft:movement": {
+                    "value": 0.22
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
+                }
+            },
+            "udaw:busy": {
+                "minecraft:movement": {
+                    "value": 0.0
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
                 }
             }
         },
-
         "components": {
             "minecraft:health": {
                 "value": 20,
@@ -49,36 +73,28 @@
                 "priority": 1
             },
             "minecraft:pushable_by_entity": {},
-
             "minecraft:movement": {
                 "value": 0.22
             },
-
             "minecraft:jump.static": {
                 "jump_power": 0.42
             },
-
             "minecraft:physics": {
                 "has_collision": true,
                 "has_gravity": true
             },
-            
-
             "minecraft:behavior.random_stroll": {
                 "priority": 6
             },
-    "minecraft:ambient_sound_interval": {
-    "event_name": "ambient",
-    "range": 16,
-    "value": 8
-        }, 
-
+            "minecraft:ambient_sound_interval": {
+                "event_name": "ambient",
+                "range": 16,
+                "value": 8
+            },
             "minecraft:behavior.look_at_target": {
                 "look_distance": 6,
                 "probability": 0.02
             },
-            
-
             "minecraft:behavior.hurt_by_target": {
                 "priority": 1
             },
@@ -155,17 +171,17 @@
                     }
                 ]
             },
-
             "minecraft:type_family": {
-                "family": ["mob", "zombie", "monster"]
+                "family": [
+                    "mob",
+                    "zombie",
+                    "monster"
+                ]
             },
-            
-
             "minecraft:collision_box": {
                 "height": 2,
                 "width": 0.5
             },
-
             "minecraft:navigation.walk": {
                 "avoid_damage_blocks": true,
                 "avoid_portals": true,
@@ -187,14 +203,10 @@
                 "can_walk_in_lava": false,
                 "is_amphibious": false
             },
-
             "minecraft:movement.basic": {
                 "max_turn": 35
             },
-            "minecraft:is_charged": {
-                
-            },
-
+            "minecraft:is_charged": {},
             "minecraft:behavior.charge_held_item": {
                 "priority": 3,
                 "items": [
@@ -204,31 +216,53 @@
             "minecraft:loot": {
                 "table": "loot_tables/entities/zombierange.json"
             },
-            
-
             "minecraft:follow_range": {
                 "value": 64
             },
-
             "minecraft:on_death": {
                 "event": "udaw:become_corpse",
                 "target": "self"
             }
         },
-        
-
         "events": {
             "minecraft:entity_spawned": {
                 "add": {
                     "component_groups": [
-                        "minecraft:ranged_attack"
-                     ]
+                        "minecraft:ranged_attack",
+                        "udaw:free"
+                    ]
                 }
             },
             "udaw:become_corpse": {
                 "add": {
                     "component_groups": [
                         "udaw:corpse_transform"
+                    ]
+                }
+            },
+            "udaw:free": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:busy"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:free",
+                        "minecraft:ranged_attack"
+                    ]
+                }
+            },
+            "udaw:busy": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:free",
+                        "minecraft:ranged_attack"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:busy"
                     ]
                 }
             }

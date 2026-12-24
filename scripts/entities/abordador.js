@@ -13,7 +13,7 @@ const DIMENSIONS = ["overworld", "nether", "the_end"];
 
 const GRAPPLE_RANGE = 24;
 const MAX_RIDERS = 2;
-const ABD_DEBUG = true;
+const ABD_DEBUG = false;
 const TRAIL_PARTICLE = "udaw:grapple_trail";
 
 const jobs = new Map(); // boarderId -> { hookId, anchor, preyId, age, launched, launchAge, riders }

@@ -1,5 +1,6 @@
 import { world, system } from "@minecraft/server";
 import { createState, facesBreakable, forgetZombie, getPrey, siegeBuildStep, siegeMineStep } from "../siege.js";
+import { isDigging } from "./digger.js";
 
 /* ================= MINERO, LENADOR Y CONSTRUCTOR =================
  * Un solo bucle para los tres. Cada zombi lleva su propio reloj, asi que el
@@ -33,6 +34,7 @@ const builder = (zombie, state, tick) => {
     // Una ruta calculada mientras tanto puede haber pedido esperar mas.
     if (tick < state.ready) { state.next = state.ready; return; }
     state.next = tick + 2;
+    if (isDigging(zombie.id)) return;
     siegeBuildStep(zombie, state, "animation.zombieshovel.construct");
     if (state.ready > tick) state.next = state.ready;
 };

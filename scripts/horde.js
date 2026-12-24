@@ -114,6 +114,8 @@ function takeBudget(amount) {
 function markZombie(zombie, player, now) {
     try {
         if (!isAlive(zombie) || !isAlive(player)) return false;
+        // El que se hace el muerto no se gira ni se delata
+        if (zombie.typeId === "udaw:zombiecomun" && zombie.getProperty("udaw:kind") === 2) return false;
         const last = lastMark.get(zombie.id);
         if (last !== undefined && now - last < ZOMBIE_MARK_CD) return false;
         const loc = player.location;

@@ -6,31 +6,14 @@
             "is_spawnable": true,
             "is_summonable": true,
             "properties": {
-                "ch:attack_state": {
-                    "type": "enum",
-                    "values": [
-                    "none",
-                    "charge_prepare",
-                    "charge_attack",
-                    "charge_end"
+                "udaw:act": {
+                    "type": "int",
+                    "range": [
+                        0,
+                        3
                     ],
-                    "default": "none"
-                },
-
-                "ch:enraged": {
-                    "type": "bool",
-                    "default": false
-                },
-
-                "ch:activated_phase2": {
-                    "type": "bool",
-                    "default": false
-                },
-
-                "ch:charge_power": {
-                    "type": "float",
-                    "range": [0.0, 3.0],
-                    "default": 1.0
+                    "default": 0,
+                    "client_sync": true
                 }
             }
         },
@@ -41,6 +24,34 @@
                     "delay": {
                         "value": 0.05
                     }
+                }
+            },
+            "udaw:free": {
+                "minecraft:movement": {
+                    "value": 0.25
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
+                },
+                "minecraft:behavior.melee_attack": {
+                    "melee_fov": 360,
+                    "track_target": true,
+                    "attack_types": "melee",
+                    "random_stop_interval": 0,
+                    "reach_multiplier": 8,
+                    "attack_once": false,
+                    "require_complete_path": false,
+                    "cooldown_time": 3
+                }
+            },
+            "udaw:busy": {
+                "minecraft:movement": {
+                    "value": 0.0
+                },
+                "minecraft:collision_box": {
+                    "width": 0.5,
+                    "height": 2
                 }
             }
         },
@@ -105,11 +116,11 @@
                 "inside_range": 1,
                 "outside_range": 20
             },
-    "minecraft:ambient_sound_interval": {
-    "event_name": "ambient",
-    "range": 16,
-    "value": 8
-        }, 
+            "minecraft:ambient_sound_interval": {
+                "event_name": "ambient",
+                "range": 16,
+                "value": 8
+            },
             "minecraft:navigation.walk": {
                 "avoid_damage_blocks": true,
                 "avoid_portals": true,
@@ -134,23 +145,10 @@
             "minecraft:type_family": {
                 "family": [
                     "monster",
-                     "zombie", 
-                     "mob"
-
+                    "zombie",
+                    "mob"
                 ]
             },
-        "minecraft:behavior.melee_attack": {
-            "melee_fov": 360,
-            "track_target": true,
-            "attack_types": "melee",
-            "random_stop_interval": 0,
-            "reach_multiplier": 8,
-            "attack_once": false,
-            "require_complete_path": false,
-            "cooldown_time": 3
-
-            },
-            
             "minecraft:behavior.hurt_by_target": {
                 "priority": 1
             },
@@ -233,79 +231,49 @@
             }
         },
         "events": {
-            "ch:default": {
-                "set_property": {
-                "ch:attack_state": "none"
-                },
-                "remove": {
-                "component_groups": [
-                    "state_charge_prepare",
-                    "state_charge_move",
-                    "state_charge_end"
-                ]
-                },
-                "add": {
-                "component_groups": [
-                    "state_default"
-                ]
-                }
-            },
-
-            "ch:charge_attack_prepare": {
-                "set_property": {
-                "ch:attack_state": "charge_prepare"
-                },
-                "remove": {
-                "component_groups": [
-                    "state_default"
-                ]
-                },
-                "add": {
-                "component_groups": [
-                    "state_charge_prepare"
-                ]
-                }
-            },
-
-            "ch:charge_attack_move": {
-                "set_property": {
-                "ch:attack_state": "charge_attack"
-                },
-                "remove": {
-                "component_groups": [
-                    "state_charge_prepare"
-                ]
-                },
-                "add": {
-                "component_groups": [
-                    "state_charge_move"
-                ]
-                }
-            },
-
-            "ch:stop_charge_attack_move": {
-                "set_property": {
-                "ch:attack_state": "charge_end"
-                },
-                "remove": {
-                "component_groups": [
-                    "state_charge_move"
-                ]
-                },
-                "add": {
-                "component_groups": [
-                    "state_charge_end"
-                ]
-                }
-            },
             "udaw:become_corpse": {
                 "add": {
                     "component_groups": [
                         "udaw:corpse_transform"
                     ]
                 }
+            },
+            "udaw:free": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:busy"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:free"
+                    ]
+                }
+            },
+            "udaw:busy": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:free"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:busy"
+                    ]
+                }
+            },
+            "minecraft:entity_spawned": {
+                "remove": {
+                    "component_groups": [
+                        "udaw:busy"
+                    ]
+                },
+                "add": {
+                    "component_groups": [
+                        "udaw:free"
+                    ]
+                }
             }
         }
-
     }
 }

@@ -18,6 +18,12 @@ Todas las versiones relevantes de Undead Awakening.
 - No golpea a aldeanos, soldados, medico, mascotas ni a la montura, y no atraviesa paredes.
 - Se quita `minecraft:piercing_weapon`: el daño lo aplica el script en el momento del impacto, como en los sables. El golpe antiguo salia al conectar y repetia un tajo del sable.
 
+### Barco fantasma (`scripts/entities/ghost_ship.js`)
+- Aparicion rara en el mar, sin pelea: un barco con los faroles encendidos pasa de largo unos 40 segundos y la tripulacion se gira a mirar. Casi seguro si se navega en una noche de niebla; cerca de 1 de cada 5 noches si esta despejado, y despues dos dias de espera.
+- Se deshace al acabar su ruta, si alguien se arrima o si le disparan. No tiene choque, ni daño, ni botin.
+- Mientras pasa no aparecen barcos enemigos, y no sale si ya hay uno cerca.
+- Para probarlo, cerca del mar: `/scriptevent udaw:ghost_ship`.
+
 ### Noches de niebla (`scripts/mist.js`)
 - Desde el tercer dia, una noche de cada nueve o diez entra una niebla espesa poco a poco y se va al amanecer. Despues hay al menos tres noches despejadas. Se sortea una vez por noche y aguanta reinicios.
 - No llega bajo tierra ni a otras dimensiones. Es la niebla del juego, por capas: sin entidades ni particulas, y sin comandos mientras no cambia.

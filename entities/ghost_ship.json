@@ -1,0 +1,84 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:ghost_ship",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "udaw:fade": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "client_sync": true,
+          "default": 3
+        },
+        "udaw:look": {
+          "type": "float",
+          "range": [
+            -180.0,
+            180.0
+          ],
+          "client_sync": true,
+          "default": 0.0
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:gone": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "udaw_ghost_ship",
+          "inanimate"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 1.0,
+        "height": 1.0
+      },
+      "minecraft:health": {
+        "value": 1000,
+        "max": 1000
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:breathable": {
+        "breathes_water": true,
+        "breathes_air": true
+      },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 80,
+        "time_down_event": {
+          "event": "udaw:despawn",
+          "target": "self"
+        }
+      }
+    },
+    "events": {
+      "udaw:despawn": {
+        "add": {
+          "component_groups": [
+            "udaw:gone"
+          ]
+        }
+      }
+    }
+  }
+}

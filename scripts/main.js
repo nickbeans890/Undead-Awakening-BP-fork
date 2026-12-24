@@ -37,6 +37,7 @@ import "./entities/fallen_soldiers.js";
 import "./battle_horn.js";
 import "./entities/headless_rider.js";
 import "./entities/headless_watcher.js";
+import "./entities/ghost_ship.js";
 import "./entities/scarecrow.js";
 import "./entities/big_ship.js";
 import "./entities/big_ship_destroyed.js";

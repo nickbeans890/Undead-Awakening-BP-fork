@@ -1,4 +1,5 @@
 import { world, system, GameMode } from "@minecraft/server";
+import { isGhostNear } from "./ghost_ship.js";
 
 const HOSTILE_ID = "udaw:big_ship_hostile";
 const NATURAL_TAG = "udaw_natural_encounter";
@@ -78,6 +79,7 @@ function trySpawn(player) {
 
     const dim = player.dimension;
     if (nearbyShip(dim, player.location)) return;
+    if (isGhostNear(player.location)) return;    // mientras pasa el barco fantasma, nada de abordajes
 
     const spot = oceanSpot(dim, player.location);
     if (!spot) return;

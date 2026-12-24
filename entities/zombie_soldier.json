@@ -192,7 +192,7 @@
         "attack_once": false,
         "require_complete_path": false,
         "cooldown_time": 1,
-        "priority": 2
+        "priority": 0
       },
       "minecraft:target_nearby_sensor": {
         "must_see": false,

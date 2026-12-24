@@ -3,7 +3,9 @@
  * La casa la pone la generacion del mundo con una entidad invisible (udaw:manor) en
  * el vestibulo. Al acercarse un jugador, este script mira hacia donde quedo girada,
  * construye el sotano debajo y deja la carta en el estudio. Despues va sacando a los
- * enemigos sala por sala. Quien muere no vuelve: la casa queda limpia para siempre.
+ * guardias sala por sala, una sola vez. Ademas hace de spawner, como el del campamento:
+ * mientras el golem del sotano siga en pie, llegan refuerzos a la sala donde haya jugadores.
+ * Al caer el golem se acaban los refuerzos y la reja se puede abrir con la llave.
  *
  * Las posiciones son respecto a la marca, con la fachada hacia +z; las que dependen
  * de la construccion las escribe tools/build-manor.py en manor_data.js.
@@ -43,9 +45,27 @@ const ROOMS = [
   { zone: [10, 16, 5, 20, -2, 4], mobs: [[SOLDIER, 14, 13, 2, 1]] },
   { zone: [-10, 16, -8, -3, -6, 4], mobs: [[GOLEM, 1, -7, -1]] }
 ];
+// ───────── Refuerzos ─────────
+const EXTRA = "udaw_manor_extra";
+const EVERY = [200, 360];               // de 10 a 18 s entre uno y otro
+const CROWD = 5;                        // refuerzos vivos a la vez...
+const PER_PLAYER = 2;                   // ...y cuantos mas por cada jugador de mas
+const KEEP_OFF = 5;                     // nunca salen tan cerca de alguien
+const LOOKOUT = 9;                      // a menos de esto, solo a su espalda
+/** Por donde salen, en el mismo orden que ROOMS. */
+const DOORS = [
+  [[-13, 0, 15], [18, 0, 16], [-4, 0, 19], [10, 0, 12]],
+  [[-7, 0, 2], [-7, 0, -4], [7, 0, -1], [-1, 0, 5]],
+  [[-6, 6, 2], [5, 6, -3], [0, 6, 5]],
+  [[14, 13, 2], [7, 0, -1], [7, 0, 2]],   // arriba no cabe casi nadie: suben por la escalera
+  [[7, -7, 1], [-3, -7, -1], [1, -7, -1]]
+];
+const RELIEF = [[SOLDIER, 50], [COMMON, 30], ["udaw:zombie_lance", 10], ["udaw:zombie_shovel", 10]];
 const SLOTS = ROOMS.flatMap((room, r) => room.mobs.map((mob) => ({ room: r, mob })));
 
-const manors = new Map();               // id de la marca -> { entity, turn, origin, locked, filled, tries }
+const HEART = SLOTS.findIndex((s) => s.mob[0] === GOLEM);
+
+const manors = new Map();               // id de la marca -> { entity, turn, origin, locked, filled, tries, next }
 const attempt = (fn) => { try { return fn(); } catch { return undefined; } };
 const cell = (l) => `${l.x},${l.y},${l.z}`;
 
@@ -132,6 +152,7 @@ function prepare(m) {
 function present(m) {
   const mine = new Set();
   for (const e of m.entity.dimension.getEntities({ tags: [GUARD] })) {
+    if (e.typeId.includes("corpse")) continue;   // el cadaver puede heredar la etiqueta
     const [id, slot] = String(e.getDynamicProperty(SLOT) ?? "").split("|");
     if (id === m.id) mine.add(Number(slot));
   }
@@ -156,6 +177,40 @@ function fill(m, room) {
   });
 }
 
+const pick = (list) => { let n = Math.random() * list.reduce((a, [, w]) => a + w, 0); return (list.find(([, w]) => (n -= w) < 0) ?? list[0])[0]; };
+const between = ([a, b]) => a + Math.random() * (b - a);
+const calm = (m) => !!((m.entity.getDynamicProperty(DEAD) ?? 0) & (1 << HEART)) || !!m.entity.getDynamicProperty(OPEN);
+
+/** Un refuerzo en la sala del jugador, lejos de todos y fuera de su vista. */
+function reinforce(m, people) {
+  const now = system.currentTick;
+  m.next ??= now + EVERY[1];
+  if (now < m.next || calm(m)) return;
+  m.next = now + between(EVERY) * (world.getDifficulty() === Difficulty.Easy ? 1.6 : 1);
+  const { dimension, location } = m.entity;
+  const alive = dimension.getEntities({ tags: [EXTRA], location, maxDistance: LEAVE }).filter((e) => !e.typeId.includes("corpse"));
+  if (alive.length >= CROWD + PER_PLAYER * (people.length - 1)) return;
+  const { local } = people[Math.floor(Math.random() * people.length)];
+  const room = ROOMS.findLastIndex((r) => inside(r.zone, local));
+  if (room < 0) return;
+  const spots = DOORS[room].map((d) => toWorld(m, d)).filter((at) => {
+    const block = attempt(() => dimension.getBlock(at));
+    if (!block || !isPassable(block) || !isPassable(block.above()) || isPassable(block.below())) return false;
+    return people.every(({ player }) => {
+      const l = player.location, v = player.getViewDirection();
+      const x = at.x + 0.5 - l.x, y = at.y - l.y, z = at.z + 0.5 - l.z, d = Math.hypot(x, y, z);
+      return d >= KEEP_OFF && (d >= LOOKOUT || (x * v.x + z * v.z) / d < 0.2);
+    });
+  });
+  if (!spots.length) return;
+  const at = spots[Math.floor(Math.random() * spots.length)], feet = { x: at.x + 0.5, y: at.y, z: at.z + 0.5 };
+  const type = pick(RELIEF), mob = dimension.spawnEntity(type, feet);
+  mob.addTag(GUARD);
+  mob.addTag(EXTRA);
+  if (type === SOLDIER) dress(mob);
+  attempt(() => { for (let i = 0; i < 8; i++) dimension.spawnParticle("minecraft:basic_smoke_particle", { x: feet.x + Math.random() - 0.5, y: feet.y + Math.random() * 1.8, z: feet.z + Math.random() - 0.5 }); });
+}
+
 const watched = new Map();              // id del enemigo -> [marca, numero]
 function recall(entity) {
   if (!entity.hasTag(GUARD)) return;
@@ -167,7 +222,12 @@ function recall(entity) {
 function step(m) {
   const { entity } = m;
   const players = entity.dimension.getPlayers({ location: entity.location, maxDistance: LEAVE });
-  if (!players.length) { m.filled.clear(); return; }
+  if (!players.length) {
+    if (m.filled.size) attempt(() => { for (const e of entity.dimension.getEntities({ tags: [EXTRA], location: entity.location, maxDistance: LEAVE })) e.remove(); });
+    m.filled.clear();
+    m.next = undefined;
+    return;
+  }
   if (m.broken) return;
   if (!m.origin) {
     if (m.tries++ > 30) return;
@@ -180,11 +240,14 @@ function step(m) {
     if (!prepare(m)) return;
   }
   if (world.getDifficulty() === Difficulty.Peaceful) return;
+  const people = [];
   for (const player of players) {
     if (player.getGameMode() === GameMode.Spectator) continue;
     const l = toLocal(m, player.location);
+    if (inside(ROOMS[0].zone, l) || inside(ROOMS[4].zone, l)) people.push({ player, local: l });
     ROOMS.forEach((room, r) => { if (!m.filled.has(r) && inside(room.zone, l)) { m.filled.add(r); fill(m, r); } });
   }
+  if (people.length) reinforce(m, people);
 }
 
 system.runInterval(() => {
@@ -214,6 +277,7 @@ function unlock(m, player) {
   if (m.entity.getDynamicProperty(OPEN)) return;
   const slot = player.getComponent("minecraft:equippable").getEquipmentSlot("Mainhand");
   if (slot.getItem()?.typeId !== KEY) return;
+  if (present(m).has(HEART)) return refuse(player, "udaw.manor.guarded");
   if (player.getGameMode() !== GameMode.Creative) slot.setItem(undefined);
   m.entity.setDynamicProperty(OPEN, true);
   const { dimension } = m.entity;
@@ -222,8 +286,8 @@ function unlock(m, player) {
   player.onScreenDisplay.setActionBar(t("udaw.manor.opened"));
 }
 
-function refuse(player) {
-  attempt(() => player.onScreenDisplay.setActionBar(t("udaw.manor.locked")));
+function refuse(player, key = "udaw.manor.locked") {
+  attempt(() => player.onScreenDisplay.setActionBar(t(key)));
   attempt(() => player.playSound("open.iron_trapdoor", { volume: 0.4, pitch: 0.6 }));
 }
 
@@ -255,6 +319,8 @@ try {
     attempt(() => {
       const marker = manors.get(slot[0])?.entity ?? world.getEntity(slot[0]);
       marker.setDynamicProperty(DEAD, (marker.getDynamicProperty(DEAD) ?? 0) | (1 << slot[1]));
+      if (slot[1] !== HEART) return;
+      for (const p of marker.dimension.getPlayers({ location: marker.location, maxDistance: LEAVE })) p.sendMessage(t("udaw.manor.silent"));
     });
   });
 } catch (error) {

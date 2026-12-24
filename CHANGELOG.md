@@ -14,6 +14,7 @@ Todas las versiones relevantes de Undead Awakening.
 ### Mansion del noble (`scripts/entities/manor.js`)
 - Estructura nueva y rara en llanuras: patio con barricada, comedor, vestibulo, armeria, dormitorio, estudio, torre y sotano. La puso un noble que pagaba armas para la guerra; sus guardias cayeron y siguen de guardia.
 - 11 enemigos repartidos por salas: soldados infectados, zombis comunes y el golem zombi en el sotano. Cada sala se llena al entrar y quien muere no vuelve.
+- La marca de la casa hace ademas de spawner: mientras el golem siga vivo llega un refuerzo cada 10-18 s a la sala del jugador, fuera de su vista y con un maximo de 5 vivos (2 mas por jugador extra). Al matar al golem se acaban, y solo entonces la llave abre la reja.
 - La llave (`udaw:manor_key`) esta en el dormitorio y abre la reja de la camara. Sin ella no se pueden romper ni la reja ni el cofre.
 - En el estudio hay una carta firmada, traducida a los 5 idiomas.
 - Botin en `loot_tables/chests/manor_*.json`. `manor_vault` y `manor_study` llevan un premio provisional hasta que existan la Kalthoff y la Lorenzoni.
@@ -21,6 +22,7 @@ Todas las versiones relevantes de Undead Awakening.
 - Para probarla en terreno llano y despejado: `/scriptevent udaw:manor`.
 
 ### Arreglos tras la primera prueba
+- Los soldados infectados ya golpean: `move_towards_target` tenia mas prioridad que `melee_attack` y se movian alrededor del objetivo sin llegar a atacar.
 - La explosion del zombi TNT respeta la regla `mobGriefing`: en `false` hace el mismo daño, pero no rompe bloques.
 - El cuerpo de un zombi soldado abatido conserva su aspecto de zombi; antes se veia como el soldado vivo.
 - Bayoneta: el cambio espera 3 ticks tras el gesto y la ranura de la espada se vuelve a enviar medio segundo despues, para que no queden espadas fantasma. La espada vuelve a la ranura de la que salio si sigue libre.

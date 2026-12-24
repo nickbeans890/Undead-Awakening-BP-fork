@@ -172,7 +172,8 @@ try {
       risen.delete(id);
       attempt(() => {
         const l = dead.location, yaw = dead.getRotation().y, dimension = dead.dimension;
-        dogTag(zombie, l, dimension);
+        // Los refuerzos de la mansion no dejan placa: serian demasiadas
+        if (!dead.hasTag("udaw_manor_extra")) dogTag(zombie, l, dimension);
         layBody(zombie, l, yaw, dimension, 3);   // sigue siendo un zombi
         dead.remove();
       });

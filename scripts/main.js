@@ -28,6 +28,7 @@ import "./entities/zombietnt.js";
 import "./entities/cannon.js";
 import "./entities/pillagerzombie.js";
 import "./entities/pillager.js";
+import "./entities/patrol.js";
 import "./entities/bullet_trail.js";
 import "./oil_bottle.js";
 import "./entities/abordador.js";

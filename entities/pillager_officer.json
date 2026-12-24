@@ -11,7 +11,7 @@
           "type": "int",
           "range": [
             0,
-            2
+            6
           ],
           "default": 0,
           "client_sync": true
@@ -19,6 +19,10 @@
         "udaw:loaded": {
           "type": "bool",
           "default": true
+        },
+        "udaw:drill": {
+          "type": "bool",
+          "default": false
         }
       }
     },
@@ -118,6 +122,293 @@
           "cooldown_time": 1.0,
           "reach_multiplier": 1.6,
           "speed_multiplier": 1.0
+        }
+      },
+      "udaw:free": {
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1,
+          "entity_types": {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "illager"
+            },
+            "max_dist": 64
+          }
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 2,
+          "must_see": true,
+          "reselect_targets": true,
+          "within_radius": 16.0,
+          "entity_types": [
+            {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "villager"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "zombie"
+                  },
+                  {
+                    "test": "is_family",
+                    "value": "zombie",
+                    "subject": "other"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "irongolem"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "wandering_trader"
+                  }
+                ]
+              },
+              "max_dist": 100
+            },
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "villager"
+                  },
+                  {
+                    "test": "has_component",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "minecraft:is_baby"
+                  }
+                ]
+              },
+              "max_dist": 16
+            }
+          ]
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 8,
+          "speed_multiplier": 1
+        },
+        "minecraft:target_nearby_sensor": {
+          "inside_range": 4.5,
+          "outside_range": 7.0,
+          "must_see": true,
+          "on_inside_range": {
+            "event": "udaw:close_in",
+            "target": "self"
+          },
+          "on_outside_range": {
+            "event": "udaw:step_back",
+            "target": "self"
+          }
+        }
+      },
+      "udaw:post_0": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_post_0"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:post_1": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_post_1"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:post_2": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_post_2"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:post_3": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_post_3"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:post_4": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_post_4"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:post_5": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_post_5"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:march": {
+        "minecraft:attack": {
+          "damage": 0
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 3,
+          "track_target": true,
+          "reach_multiplier": 0.0,
+          "cooldown_time": 60,
+          "speed_multiplier": 0.7
+        }
+      },
+      "udaw:hurry": {
+        "minecraft:attack": {
+          "damage": 0
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 3,
+          "track_target": true,
+          "reach_multiplier": 0.0,
+          "cooldown_time": 60,
+          "speed_multiplier": 1.0
+        }
+      },
+      "udaw:stand": {
+        "minecraft:behavior.look_at_target": {
+          "priority": 3,
+          "look_distance": 32,
+          "probability": 1.0,
+          "angle_of_view_vertical": 360,
+          "angle_of_view_horizontal": 360
+        }
+      },
+      "udaw:flee": {
+        "minecraft:behavior.avoid_mob_type": {
+          "priority": 1,
+          "entity_types": [
+            {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "zombie"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "udaw_squad"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "irongolem"
+                  }
+                ]
+              },
+              "max_dist": 28,
+              "walk_speed_multiplier": 1.15,
+              "sprint_speed_multiplier": 1.3
+            }
+          ]
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 8,
+          "speed_multiplier": 1.1
         }
       }
     },
@@ -232,111 +523,20 @@
           }
         ]
       },
-      "minecraft:behavior.hurt_by_target": {
-        "priority": 1,
-        "entity_types": {
-          "filters": {
-            "test": "is_family",
-            "subject": "other",
-            "operator": "!=",
-            "value": "illager"
-          },
-          "max_dist": 64
-        }
-      },
-      "minecraft:behavior.nearest_attackable_target": {
-        "priority": 2,
-        "must_see": true,
-        "reselect_targets": true,
-        "within_radius": 16.0,
-        "entity_types": [
-          {
-            "filters": {
-              "any_of": [
-                {
-                  "test": "is_family",
-                  "subject": "other",
-                  "value": "player"
-                },
-                {
-                  "test": "is_family",
-                  "subject": "other",
-                  "value": "villager"
-                },
-                {
-                  "test": "is_family",
-                  "subject": "other",
-                  "value": "zombie"
-                },
-                {
-                  "test": "is_family",
-                  "value": "zombie",
-                  "subject": "other"
-                },
-                {
-                  "test": "is_family",
-                  "subject": "other",
-                  "value": "irongolem"
-                },
-                {
-                  "test": "is_family",
-                  "subject": "other",
-                  "value": "wandering_trader"
-                }
-              ]
-            },
-            "max_dist": 100
-          },
-          {
-            "filters": {
-              "all_of": [
-                {
-                  "test": "is_family",
-                  "subject": "other",
-                  "value": "villager"
-                },
-                {
-                  "test": "has_component",
-                  "subject": "other",
-                  "operator": "!=",
-                  "value": "minecraft:is_baby"
-                }
-              ]
-            },
-            "max_dist": 16
-          }
-        ]
-      },
-      "minecraft:behavior.random_stroll": {
-        "priority": 8,
-        "speed_multiplier": 1
-      },
       "minecraft:behavior.look_at_player": {
         "priority": 9,
         "look_distance": 8
       },
       "minecraft:behavior.random_look_around": {
         "priority": 10
-      },
-      "minecraft:target_nearby_sensor": {
-        "inside_range": 4.5,
-        "outside_range": 7.0,
-        "must_see": true,
-        "on_inside_range": {
-          "event": "udaw:close_in",
-          "target": "self"
-        },
-        "on_outside_range": {
-          "event": "udaw:step_back",
-          "target": "self"
-        }
       }
     },
     "events": {
       "minecraft:entity_spawned": {
         "add": {
           "component_groups": [
-            "udaw:gun"
+            "udaw:gun",
+            "udaw:free"
           ]
         }
       },
@@ -345,7 +545,8 @@
           "component_groups": [
             "udaw:gun",
             "minecraft:raid_configuration",
-            "minecraft:raid_persistence"
+            "minecraft:raid_persistence",
+            "udaw:free"
           ]
         }
       },
@@ -353,7 +554,8 @@
         "add": {
           "component_groups": [
             "udaw:gun",
-            "minecraft:patrol_follower"
+            "minecraft:patrol_follower",
+            "udaw:free"
           ]
         }
       },
@@ -375,21 +577,48 @@
         }
       },
       "udaw:ready": {
-        "remove": {
-          "component_groups": [
-            "udaw:reload",
-            "udaw:melee"
-          ]
-        },
-        "add": {
-          "component_groups": [
-            "udaw:gun"
-          ]
-        },
-        "set_property": {
-          "udaw:pose": 0,
-          "udaw:loaded": true
-        }
+        "sequence": [
+          {
+            "filters": {
+              "test": "bool_property",
+              "domain": "udaw:drill",
+              "operator": "==",
+              "value": false
+            },
+            "remove": {
+              "component_groups": [
+                "udaw:reload",
+                "udaw:melee"
+              ]
+            },
+            "add": {
+              "component_groups": [
+                "udaw:gun"
+              ]
+            },
+            "set_property": {
+              "udaw:pose": 0,
+              "udaw:loaded": true
+            }
+          },
+          {
+            "filters": {
+              "test": "bool_property",
+              "domain": "udaw:drill",
+              "operator": "==",
+              "value": true
+            },
+            "remove": {
+              "component_groups": [
+                "udaw:reload"
+              ]
+            },
+            "set_property": {
+              "udaw:pose": 4,
+              "udaw:loaded": true
+            }
+          }
+        ]
       },
       "udaw:close_in": {
         "sequence": [
@@ -502,6 +731,255 @@
             }
           }
         ]
+      },
+      "udaw:post_0": {
+        "remove": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:flee",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:post_0"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": true
+        }
+      },
+      "udaw:post_1": {
+        "remove": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:flee",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:post_1"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": true
+        }
+      },
+      "udaw:post_2": {
+        "remove": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:flee",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:post_2"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": true
+        }
+      },
+      "udaw:post_3": {
+        "remove": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:flee",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:post_3"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": true
+        }
+      },
+      "udaw:post_4": {
+        "remove": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:flee",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:post_4"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": true
+        }
+      },
+      "udaw:post_5": {
+        "remove": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:flee",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:post_5"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": true
+        }
+      },
+      "udaw:march": {
+        "remove": {
+          "component_groups": [
+            "udaw:hurry",
+            "udaw:stand",
+            "udaw:reload"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:march"
+          ]
+        },
+        "set_property": {
+          "udaw:pose": 3,
+          "udaw:loaded": true
+        }
+      },
+      "udaw:hurry": {
+        "remove": {
+          "component_groups": [
+            "udaw:march",
+            "udaw:stand"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:hurry"
+          ]
+        },
+        "set_property": {
+          "udaw:pose": 3
+        }
+      },
+      "udaw:stand": {
+        "remove": {
+          "component_groups": [
+            "udaw:march",
+            "udaw:hurry"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:stand"
+          ]
+        }
+      },
+      "udaw:resume": {
+        "add": {
+          "component_groups": [
+            "udaw:free"
+          ]
+        }
+      },
+      "udaw:flee": {
+        "remove": {
+          "component_groups": [
+            "udaw:post_0",
+            "udaw:post_1",
+            "udaw:post_2",
+            "udaw:post_3",
+            "udaw:post_4",
+            "udaw:post_5",
+            "udaw:march",
+            "udaw:hurry",
+            "udaw:stand",
+            "udaw:free",
+            "udaw:reload",
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:flee"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": false,
+          "udaw:pose": 3,
+          "udaw:loaded": true
+        }
+      },
+      "udaw:release_loaded": {
+        "remove": {
+          "component_groups": [
+            "udaw:post_0",
+            "udaw:post_1",
+            "udaw:post_2",
+            "udaw:post_3",
+            "udaw:post_4",
+            "udaw:post_5",
+            "udaw:march",
+            "udaw:hurry",
+            "udaw:stand",
+            "udaw:flee",
+            "udaw:melee",
+            "udaw:reload"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:gun"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": false,
+          "udaw:pose": 0,
+          "udaw:loaded": true
+        }
+      },
+      "udaw:release_empty": {
+        "remove": {
+          "component_groups": [
+            "udaw:post_0",
+            "udaw:post_1",
+            "udaw:post_2",
+            "udaw:post_3",
+            "udaw:post_4",
+            "udaw:post_5",
+            "udaw:march",
+            "udaw:hurry",
+            "udaw:stand",
+            "udaw:flee",
+            "udaw:melee",
+            "udaw:gun"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:free",
+            "udaw:reload"
+          ]
+        },
+        "set_property": {
+          "udaw:drill": false,
+          "udaw:pose": 1,
+          "udaw:loaded": false
+        }
       }
     }
   }

@@ -11,6 +11,15 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Patrulla de pillagers (`scripts/entities/patrol.js`)
+- Un oficial y de 3 a 5 soldados marchan en dos filas por el mundo, de dia y lejos de aldeas, cada dos o tres dias de juego. Un cuerno lejano avisa de que han llegado.
+- Al ver a un jugador, zombi, soldado, golem o aldeano forman una linea. El oficial levanta el sable 1,4 s y al bajarlo disparan todos a la vez. Mientras recargan los cubre el.
+- Si te escondes a 7-18 bloques, un soldado tira una granada con mecha de casi 3 s. Hiere, pero no rompe bloques.
+- Si te echas encima rompen la formacion y pelean cuerpo a cuerpo; al alejarte vuelven a formar. Si matas al oficial, parte de los soldados huye.
+- El oficial de una patrulla suelta ademas polvora, pepitas de hierro y, una de cada cuatro veces, su sable.
+- El script solo coloca puestos invisibles (`udaw:patrol_post`); el camino lo hace el motor. La IA normal del soldado y del oficial pasa al grupo `udaw:free`.
+- Para probarla: `/scriptevent udaw:patrol`.
+
 ### Bayoneta para el arcabuz (`scripts/bayonet.js`)
 - Agachado, mirando al suelo y con click derecho se acopla la primera espada de la barra rapida; repetir el gesto la devuelve con su desgaste, nombre y encantamientos. Vale cualquier espada vanilla, tambien la de cobre.
 - Al golpear se turnan un tajo hacia abajo y otro hacia arriba: daño de la espada (+1 el de abajo), 5,5 bloques de alcance, 1 s por golpe y 2 enemigos en linea. No golpea a los tuyos ni atraviesa paredes, y no se puede usar mientras se recarga.

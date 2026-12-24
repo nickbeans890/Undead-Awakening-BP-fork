@@ -14,7 +14,7 @@ const SPAWN_CHANCE       = 0.10; // 10%
 const CANNON_SPAWN_CHANCE = 0.05; // 5%
 
 /* Boca del arma respecto al cuerpo, y su sonido */
-const TROOPS = {
+export const TROOPS = {
     [SOLDIER_ID]: { shot: "arquebusshot", forward: 1.5, side: 0.25, up: 1.35 },
     [OFFICER_ID]: { shot: "flintlockshoot", forward: 0.95, side: 0.3, up: 1.25 },
 };
@@ -60,7 +60,16 @@ function replacePillager(entity, newTypeId) {
     });
 }
 
-/** El disparo lo decide la IA; aqui se ve, se oye y empieza la recarga. */
+/** Boca del arma y hacia donde apunta. */
+export function muzzleOf(owner) {
+    const troop = TROOPS[owner.typeId];
+    const { x, y, z } = owner.location;
+    const rad = (owner.getRotation().y * Math.PI) / 180;
+    const f = { x: -Math.sin(rad), y: 0, z: Math.cos(rad) };
+    return { f, muzzle: { x: x + f.x * troop.forward - f.z * troop.side, y: y + troop.up, z: z + f.z * troop.forward + f.x * troop.side } };
+}
+
+/** El disparo lo decide la IA (o el oficial, en patrol.js); aqui se ve, se oye y empieza la recarga. */
 function onShot(bullet) {
     const owner = bullet.getComponent("minecraft:projectile")?.owner;
     const troop = owner && TROOPS[owner.typeId];
@@ -68,10 +77,7 @@ function onShot(bullet) {
 
     owner.triggerEvent("udaw:fired");
 
-    const { x, y, z } = owner.location;
-    const rad = (owner.getRotation().y * Math.PI) / 180;
-    const f = { x: -Math.sin(rad), y: 0, z: Math.cos(rad) };
-    const muzzle = { x: x + f.x * troop.forward - f.z * troop.side, y: y + troop.up, z: z + f.z * troop.forward + f.x * troop.side };
+    const { muzzle, f } = muzzleOf(owner);
     owner.dimension.playSound(troop.shot, muzzle, { volume: 3 });
     gunBlast(owner.dimension, muzzle, f);
 }

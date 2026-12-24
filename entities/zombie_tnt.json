@@ -26,7 +26,8 @@
                     "fuse_lit": true,
                     "power": 4,
                     "causes_fire": false,
-                    "breaks_blocks": true
+                    "breaks_blocks": true,
+                    "destroy_affected_by_griefing": true
                 }
             },
             "udaw:corpse_transform": {

@@ -12,6 +12,7 @@ Todas las versiones relevantes de Undead Awakening.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
 ### Arreglos tras la primera prueba
+- La explosion del zombi TNT respeta la regla `mobGriefing`: en `false` hace el mismo daño, pero no rompe bloques.
 - El cuerpo de un zombi soldado abatido conserva su aspecto de zombi; antes se veia como el soldado vivo.
 - Bayoneta: el cambio espera 3 ticks tras el gesto y la ranura de la espada se vuelve a enviar medio segundo despues, para que no queden espadas fantasma. La espada vuelve a la ranura de la que salio si sigue libre.
 - Las balas y granadas de los saqueadores ya no hieren a otros saqueadores. El filtro miraba a quien dispara (`other`) y no a la bala (`damager`); ademas, `pillager.js` cancela ese daño.

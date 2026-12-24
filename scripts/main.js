@@ -36,6 +36,7 @@ import "./entities/fisherman.js";
 import "./entities/squad.js";
 import "./entities/plague_doctor.js";
 import "./entities/fallen_soldiers.js";
+import "./dog_tags.js";
 import "./battle_horn.js";
 import "./entities/headless_rider.js";
 import "./entities/headless_watcher.js";

@@ -82,6 +82,7 @@ Todas las versiones relevantes de Undead Awakening.
 - 28 de vida y 5 de daño. El mosquetero golpea con la culata: ningun zombi usa armas de fuego, salvo el coracero.
 - Si se levanta y pasa un minuto sin jugadores a 72 bloques, se marcha y vuelve en una raid, desde la oleada 2 y como mucho dos por oleada, con un aviso que dice quien es. Se recuerdan 12.
 - Deja una placa (`udaw:dog_tag`) con su nombre, su oficio y el dia en que cayo, para colgarla en un marco.
+- Al usar la placa sobre un aldeano, la entrega a la familia y da de 2 a 4 esmeraldas (`scripts/dog_tags.js`). La propia placa lo explica.
 
 ### Medico de la plaga (`udaw:plague_doctor`)
 - Llega con el cuerno de batalla, uno por llamada. El del huevo se recluta con un lingote de oro.

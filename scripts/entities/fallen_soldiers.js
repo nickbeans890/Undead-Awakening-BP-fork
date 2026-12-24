@@ -49,7 +49,7 @@ function dogTag(s, at, dimension) {
   attempt(() => {
     const item = new ItemStack(TAG_ITEM, 1);
     item.nameTag = `§r§f${s.name}`;
-    item.setLore([{ rawtext: [{ translate: `entity.${TYPES[s.kind]}.name` }] }, { rawtext: [{ translate: "udaw.dog_tag.day", with: [String(s.day)] }] }]);
+    item.setLore([{ rawtext: [{ translate: `entity.${TYPES[s.kind]}.name` }] }, { rawtext: [{ translate: "udaw.dog_tag.day", with: [String(s.day)] }] }, { rawtext: [{ translate: "udaw.dog_tag.hint" }] }]);
     dimension.spawnItem(item, { x: at.x, y: at.y + 0.5, z: at.z });
   });
 }

@@ -3,6 +3,7 @@ import { EntityEquippableComponent, EntityHealthComponent, EntityInventoryCompon
 import { shootCommon, hasHeavyChestplate } from "./globalVar/u.js";
 import { t, raw } from "./i18n.js";
 import { startReloadPose, endReloadPose } from "./arm_pose.js";
+import { inState, parseArquebus, returnBayonet } from "./bayonet.js";
 
 const AMMO_ITEM      = "minecraft:iron_nugget";
 const HAND_CANNON_NUGGET = "minecraft:iron_nugget";
@@ -263,7 +264,7 @@ function updateHandCannonOilTag(player) {
     } catch (_) {}
 }
 
-function convertItem(from, toId) {
+export function convertItem(from, toId) {
     const newItem = new ItemStack(toId, from.amount);
     const durComp = from.getComponent(ItemDurabilityComponent.componentId);
     if (durComp) {
@@ -275,6 +276,8 @@ function convertItem(from, toId) {
     if (from.nameTag) newItem.nameTag = from.nameTag;
     const lore = from.getLore();
     if (lore?.length) newItem.setLore(lore);
+    // La espada de la bayoneta viaja aqui
+    for (const id of from.getDynamicPropertyIds?.() ?? []) newItem.setDynamicProperty(id, from.getDynamicProperty(id));
     return newItem;
 }
 
@@ -378,15 +381,15 @@ try {
                                        ?.getEquipmentSlot(EquipmentSlot.Mainhand);
                 const item = mainhand?.getItem();
                 if (!mainhand || !item) return;
-                if (item.typeId !== "udaw:arcabuz") return;
+                if (parseArquebus(item.typeId)?.state !== "") return;
     
                 if (!removeItem(source, AMMO_ITEM)) return;
     
                 stopReloadSound(source, "reload3");
     
-                const loaded = convertItem(item, "udaw:arcabuz_loaded");
+                const loaded = inState(item, "loaded");
                 mainhand.setItem(loaded);
-                endReloadPose(source, "udaw:arcabuz_loaded");
+                endReloadPose(source, loaded.typeId);
     
                 const id = source.id;
                 loadedPlayers[id] = true;
@@ -398,14 +401,14 @@ try {
                                        ?.getEquipmentSlot(EquipmentSlot.Mainhand);
                 const item = mainhand?.getItem();
                 if (!mainhand || !item) return;
-                if (item.typeId !== "udaw:arcabuz") return;
+                if (parseArquebus(item.typeId)?.state !== "") return;
     
                 if (!hasItem(source, AMMO_ITEM)) {
-                    mainhand.setItem(convertItem(item, "udaw:arcabuz_unusable"));
+                    mainhand.setItem(inState(item, "unusable"));
                 } else {
                     // Los brazos arrancan con el sonido: la animacion esta hecha
                     // sobre los tiempos de reload3.
-                    if (startReloadSound(source, "reload3", "udaw:arcabuz")) startReloadPose(source, "udaw:arcabuz");
+                    if (startReloadSound(source, "reload3", item.typeId)) startReloadPose(source, item.typeId);
                 }
             }
         });
@@ -420,14 +423,15 @@ try {
                                        ?.getEquipmentSlot(EquipmentSlot.Mainhand);
                 const item = mainhand?.getItem();
                 if (!mainhand || !item) return;
-                if (item.typeId !== "udaw:arcabuz_loaded") return;
+                if (parseArquebus(item.typeId)?.state !== "loaded") return;
     
                 spawnMuzzleEffects(source, "arquebusshot");
                 source.runCommand("camerashake add @s 0.9 0.15 rotational");
                 shootCommon(source, "udaw:bullet2", 1, 1);
     
                 const degraded = decreaseItemDurability(source, item);
-                mainhand.setItem(degraded ? convertItem(degraded, "udaw:arcabuz") : undefined);
+                mainhand.setItem(degraded ? inState(degraded, "") : undefined);
+                if (!degraded) returnBayonet(source, item);
             }
         });
     
@@ -439,10 +443,10 @@ try {
                                        ?.getEquipmentSlot(EquipmentSlot.Mainhand);
                 const item = mainhand?.getItem();
                 if (!mainhand || !item) return;
-                if (item.typeId !== "udaw:arcabuz_unusable") return;
+                if (parseArquebus(item.typeId)?.state !== "unusable") return;
     
                 if (hasItem(source, AMMO_ITEM)) {
-                    mainhand.setItem(convertItem(item, "udaw:arcabuz"));
+                    mainhand.setItem(inState(item, ""));
                 }
             }
         });

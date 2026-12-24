@@ -11,6 +11,12 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Bayoneta para el arcabuz (`scripts/bayonet.js`)
+- Agachado, mirando al suelo y con click derecho se acopla la primera espada de la barra rapida; repetir el gesto la devuelve con su desgaste, nombre y encantamientos. Vale cualquier espada vanilla, tambien la de cobre.
+- Al golpear se turnan un tajo hacia abajo y otro hacia arriba: daño de la espada (+1 el de abajo), 5,5 bloques de alcance, 1 s por golpe y 2 enemigos en linea. No golpea a los tuyos ni atraviesa paredes, y no se puede usar mientras se recarga.
+- Filo, Aspecto igneo e Irrompibilidad de la espada cuentan. Se desgasta la espada, no el arma; si la espada se rompe, el arcabuz sigue entero, y si se rompe el arcabuz, la espada vuelve al jugador.
+- Son 21 items ocultos (7 materiales por 3 estados del arma) en `items/arcabuz_bayonet/`. Los genera `tools/generate-bayonet.py` del resource pack a partir de los tres del arcabuz: si cambias esos, vuelve a ejecutarlo.
+
 ### Soldado y oficial saqueadores (`udaw:pillager_soldier`, `udaw:pillager_officer`)
 - El pillager con arma de fuego se separa en dos, con uniforme negro. Siguen sustituyendo al 10 % de los pillagers vanilla (uno de cada cuatro es oficial).
 - Soldado: 24 de vida, arcabuz, 7,4 s de recarga y culatazo de 4 si te pegas a el. Oficial: 32 de vida, flintlock con 3 s de recarga y sable de 7 de cerca, con tres tajos.

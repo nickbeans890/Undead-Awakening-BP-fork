@@ -39,7 +39,7 @@ function playHold(player, itemId) {
 }
 
 export function startReloadPose(player, itemId) {
-    const anim = RELOAD_ANIM[itemId];
+    const anim = RELOAD_ANIM[itemId.replace(/_bayonet_[a-z]+/, "")];
     if (!anim) return;
     try {
         player.playAnimation(anim, { blendOutTime: 0.1, stopExpression: "query.any_animation_finished" });
@@ -51,6 +51,20 @@ export function startReloadPose(player, itemId) {
 export function endReloadPose(player, itemId) {
     if (!reloading.delete(player.id)) return;
     try { playHold(player, itemId); } catch (_) {}
+}
+
+export const isReloading = (player) => reloading.has(player.id);
+
+/** Tajo con el arma de fuego: al acabar, los brazos vuelven a sujetarla. */
+export function playGunSwing(player, anim, ticks) {
+    player.playAnimation(anim, { blendOutTime: 0.05, stopExpression: "query.any_animation_finished" });
+    system.runTimeout(() => {
+        try {
+            const id = player.getComponent(EntityEquippableComponent.componentId)
+                            ?.getEquipmentSlot(EquipmentSlot.Mainhand)?.getItem()?.typeId;
+            if (isGun(id) && !reloading.has(player.id)) playHold(player, id);
+        } catch (_) {}
+    }, ticks);
 }
 
 system.runInterval(() => {

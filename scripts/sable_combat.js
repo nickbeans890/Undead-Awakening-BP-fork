@@ -16,10 +16,15 @@
  *   Sable (1,1667 s): up 0,50 s, down 0,30 s, left 0,50 s y right 0,60 s.
  *   Alabarda (1,5 s, tools/generate-halberd.mjs del RP): up 0,65 s,
  *   down 0,50 s, left 0,60 s y right 0,65 s.
+ *   Bayoneta (1 s, tools/generate-bayonet-combat.mjs del RP): 0,35 s. Es el
+ *   arcabuz con una espada (bayonet.js): su click derecho recarga y dispara,
+ *   asi que no tiene modos y va turnando el tajo de arriba y el de abajo.
  */
 
 import { EntityEquippableComponent, EntityHealthComponent, EntitySwingSource, ItemDurabilityComponent, ItemEnchantableComponent, EquipmentSlot, GameMode, system, world } from "@minecraft/server";
 import { raw } from "./i18n.js";
+import { isReloading, playGunSwing } from "./arm_pose.js";
+import { BAYONETS, arquebusId, bayonetHit, bayonetSharpness } from "./bayonet.js";
 
 /* ================= CONFIGURACION ================= */
 
@@ -173,6 +178,18 @@ const WEAPONS = {};
 for (const [id, damage] of Object.entries(SABER_DAMAGE)) WEAPONS[id] = { damage, modes: MODE_CONFIG, ticks: 24 };
 WEAPONS["udaw:halberd"] = { damage: 11, modes: HALBERD_MODES, ticks: 30, heavy: true };
 
+// Bayoneta: algo mas lenta que una espada, pero con el largo del arma.
+const BAYONET_REACH = { impact: 7, pierce: 2, reach: 5.5, arc: 1.5, close: 1.8, behind: 0.3, minY: -2.5, maxY: 3.0 };
+const bayonetModes = (suffix) => ({
+    down: { ...BAYONET_REACH, anim: `animation.humanoid.bayonet_down${suffix}`, body: "animation.humanoid.bayonet_down_body", delta: 1 },
+    up: { ...BAYONET_REACH, anim: `animation.humanoid.bayonet_up${suffix}`, body: "animation.humanoid.bayonet_up_body", delta: 0, push: [0.35, 0.3] },
+});
+for (const [material, { damage }] of Object.entries(BAYONETS)) {
+    for (const state of ["", "loaded", "unusable"]) {
+        WEAPONS[arquebusId(material, state)] = { damage, modes: bayonetModes(state === "loaded" ? "_loaded" : ""), ticks: 20, bayonet: true };
+    }
+}
+
 /** Alcance del golpe normal del juego: mas alla, el arma no se desgasta sola. */
 const VANILLA_REACH = 3.5;
 // "Debilidad 10": el amplifier 0 es el nivel I, asi que el 10 es amplifier 9.
@@ -185,6 +202,7 @@ const playerMode = new Map();      // playerId -> modo de tajo
 const attacking = new Map();       // playerId -> { mode, endTick, token }
 const heldType = new Map();        // playerId -> typeId que lleva en la mano
 const weaknessBefore = new Map();  // playerId -> debilidad previa (o null)
+const lastBayonet = new Map();     // playerId -> ultimo tajo de bayoneta
 const scriptedDamage = new Map();  // entityId -> tick del ultimo dano del script
 let lastCycleTick = 0;            // tick del ultimo cambio de modo
 
@@ -221,6 +239,7 @@ function getMode(player) {
 }
 
 function showMode(player) {
+    if (weaponOf(getHeldItem(player))?.bayonet) return;     // sin modos
     // Las flechas son las mismas en todas las armas.
     const cfg = MODE_CONFIG[getMode(player)];
     try {
@@ -293,7 +312,12 @@ function startAttack(player) {
     const current = attacking.get(player.id);
     if (current && current.endTick > now) return;
 
-    const mode = getMode(player);
+    let mode = getMode(player);
+    if (weapon.bayonet) {
+        if (isReloading(player)) return;
+        mode = lastBayonet.get(player.id) === "down" ? "up" : "down";
+        lastBayonet.set(player.id, mode);
+    }
     const cfg = weapon.modes[mode];
     // Token unico: el final del tajo solo se ocupa de su propio ataque.
     const token = {};
@@ -304,12 +328,14 @@ function startAttack(player) {
     // animacion vanilla de golpe, asi que se ve entera desde el click.
     // TODO: sonido propio del sable (el usuario pondra el definitivo).
     try {
-        player.playAnimation(cfg.anim, {
+        if (weapon.bayonet) playGunSwing(player, cfg.anim, weapon.ticks);
+        else player.playAnimation(cfg.anim, {
             blendOutTime: 0.05,
             stopExpression: "query.any_animation_finished",
         });
         // Va en su propio controlador para sumarse a la anterior.
-        if (weapon.heavy) player.playAnimation(`${cfg.anim}_body`, {
+        const body = cfg.body ?? (weapon.heavy && `${cfg.anim}_body`);
+        if (body) player.playAnimation(body, {
             controller: "udaw_halberd_body",
             blendOutTime: 0.1,
             stopExpression: "query.any_animation_finished",
@@ -354,7 +380,8 @@ function applySlashDamage(player, mode, weapon) {
     try {
         const sharp = held.getComponent(ItemEnchantableComponent.componentId)
                           ?.getEnchantment("sharpness");
-        if (sharp) damage += sharp.level * 1.25;
+        const level = Math.max(sharp?.level ?? 0, weapon.bayonet ? bayonetSharpness(held) : 0);
+        damage += level * 1.25;
     } catch (_) {}
 
     const pos = player.location;
@@ -364,14 +391,16 @@ function applySlashDamage(player, mode, weapon) {
     const dirZ = Math.cos(yaw);
 
     if (weapon.heavy) swingEffects(player, dirX, dirZ);
+    if (weapon.bayonet) { try { player.dimension.playSound("item.trident.riptide_1", pos, { volume: 0.35, pitch: 1.3 }); } catch (_) {} }
+    // Con tanto alcance, que no se lleve por delante a los tuyos ni atraviese paredes.
+    const careful = weapon.heavy || weapon.bayonet;
 
     let entities = [];
     try {
         entities = player.dimension.getEntities({
             location: pos,
             maxDistance: cfg.reach + 1,
-            // La alabarda barre a varios: no debe llevarse por delante a los tuyos.
-            excludeFamilies: weapon.heavy ? ["player", "villager", "inanimate"] : ["player"],
+            excludeFamilies: careful ? ["player", "villager", "inanimate"] : ["player"],
             excludeTypes: [
                 "minecraft:item",
                 "minecraft:arrow",
@@ -404,7 +433,7 @@ function applySlashDamage(player, mode, weapon) {
 
         try {
             if (!isSlashable(entity)) continue;
-            if (weapon.heavy && (isOwn(player, entity) || !inSight(player, entity))) continue;
+            if (careful && (isOwn(player, entity) || !inSight(player, entity))) continue;
         } catch (_) {
             continue;
         }
@@ -428,6 +457,7 @@ function applySlashDamage(player, mode, weapon) {
         if (cfg.push) shove(hit.entity, pos, dirX, dirZ, cfg.push);
     }
     if (weapon.heavy && targets.length && targets[0].dist > VANILLA_REACH) wear(player, held);
+    if (weapon.bayonet && targets.length) bayonetHit(player, targets.map((hit) => hit.entity));
 
     // TODO: particula propia del tajo (el usuario pondra la definitiva).
 }
@@ -611,7 +641,7 @@ try {
             heldType.set(player.id, typeId);
             if (weaponOf(item)) {
                 showMode(player);
-            } else if (previous && WEAPONS[previous]) {
+            } else if (previous && WEAPONS[previous] && !WEAPONS[previous].bayonet) {
                 // Se guardo el sable: el action bar vuelve a quedar libre.
                 try { player.onScreenDisplay.setActionBar(""); } catch (_) {}
             }
@@ -641,6 +671,7 @@ try {
         const id = event.playerId;
         playerMode.delete(id);
         attacking.delete(id);
+        lastBayonet.delete(id);
         heldType.delete(id);
         weaknessBefore.delete(id);
     });

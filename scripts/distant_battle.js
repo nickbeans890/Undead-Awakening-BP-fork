@@ -36,7 +36,7 @@ export function compose(won = Math.random() < 0.5) {
   // 1. Alguien ha visto algo
   for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) { add(t, "shot", between(0.4, 0.65)); t += between(1.2, 4.5); }
   add(t, "horde", 0.7); t += between(3, 4.5);
-  // Un cruce de golpes: varios seguidos, casi todos de hoja (metal de Minecraft)
+  // Un cruce de golpes: varios seguidos, casi todos de hoja (metal de Minecraft, ya filtrado)
   const exchange = (from, volume) => {
     for (let i = 0, at = from, n = 2 + Math.floor(Math.random() * 3); i < n; i++) {
       add(at, Math.random() < 0.7 ? "blade" : "shield", volume * between(0.55, 1));

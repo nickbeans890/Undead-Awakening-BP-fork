@@ -11,6 +11,18 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Noches de niebla (`scripts/mist.js`)
+- Desde el tercer dia, una noche de cada nueve o diez entra una niebla espesa poco a poco y se va al amanecer. Despues hay al menos tres noches despejadas. Se sortea una vez por noche y aguanta reinicios.
+- No llega bajo tierra ni a otras dimensiones. Es la niebla del juego, por capas: sin entidades ni particulas, y sin comandos mientras no cambia.
+- A los zombis se les oye antes de verlos: el quejido viene de un zombi real que esta cerca.
+- El jinete que observa aparece mas a menudo y mas cerca (19-25 bloques), en el limite de lo visible.
+- Para probarla: `/scriptevent udaw:mist`; otra vez para quitarla.
+
+### Batallas lejanas (`scripts/distant_battle.js`)
+- Una noche de cada cuatro, mas o menos, se oye un combate de cerca de un minuto: tiros sueltos, descargas, cañon, espadas y gritos, cada vez mas apagado. Cada batalla es distinta y puede acabar bien o mal.
+- Viene de un punto fijo del mundo: todos los jugadores la oyen del mismo lado. Solo es sonido. Con niebla es mas frecuente.
+- Para probarla: `/scriptevent udaw:battle`.
+
 ### Los caidos vuelven (`udaw:zombie_soldier`)
 - Espadachines, piqueros y mosqueteros tienen nombre propio. Si un zombi mata a uno, su cuerpo queda en el suelo 12 s y tiene un 60 % de levantarse como zombi, con el mismo nombre y su arma. Los ultimos 3 s se sacude.
 - Se evita quemando el cuerpo (la botella de aceite sirve) o si el medico llega a tiempo.

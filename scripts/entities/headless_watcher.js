@@ -7,6 +7,7 @@
  * Para probarlo sin esperar: /scriptevent udaw:watcher */
 
 import { world, system, GameMode } from "@minecraft/server";
+import { isMisty } from "../mist.js";
 
 const WATCHER = "udaw:headless_watcher";
 const NEXT_KEY = "udaw:watcher_next";
@@ -14,10 +15,13 @@ const NEXT_KEY = "udaw:watcher_next";
 // ───────── Ajustes ─────────
 const ROLL_EVERY = 1200;            // una tirada por minuto y jugador
 const CHANCE = 0.03;                // por tirada: cerca de 1 de cada 4 noches al raso
+const MIST_CHANCE = 0.12;           // con niebla, bastante mas
 const COOLDOWN = 48000;             // dos dias de juego sin volver a verlo
 const NIGHT = [13500, 22000];
 const DISTANCE = [30, 44];
+const MIST_DISTANCE = [19, 25];     // con niebla, mas lejos no se le veria
 const TOO_CLOSE = 20;               // si alguien se acerca a esto, se va
+const MIST_TOO_CLOSE = 12;
 const STARE_TICKS = 80;             // 4 s mirandolo
 const STARE_COS = Math.cos((7 * Math.PI) / 180);
 const MAX_TIME = 1200;              // si nadie lo ve, se va al minuto
@@ -44,10 +48,11 @@ function clear(dimension, from, to) {
 function findSpot(player) {
   const at = player.location, eye = player.getHeadLocation(), view = player.getViewDirection();
   const heading = Math.atan2(view.z, view.x);
+  const [least, most] = isMisty() ? MIST_DISTANCE : DISTANCE;
   let best;
   for (let i = 0; i < 14; i++) {
     const angle = heading + (i % 2 ? 1 : -1) * (0.9 + Math.random() * 0.9);
-    const r = DISTANCE[0] + Math.random() * (DISTANCE[1] - DISTANCE[0]);
+    const r = least + Math.random() * (most - least);
     const x = Math.floor(at.x + Math.cos(angle) * r), z = Math.floor(at.z + Math.sin(angle) * r);
     const block = attempt(() => player.dimension.getTopmostBlock({ x, z }));
     if (!block || block.isLiquid || /leaves|water|lava/.test(block.typeId)) continue;
@@ -62,7 +67,7 @@ function appear(player) {
   const spot = findSpot(player);
   if (!spot) return false;
   const entity = player.dimension.spawnEntity(WATCHER, spot);
-  watchers.set(entity.id, { entity, victim: player, age: 0, stared: 0 });
+  watchers.set(entity.id, { entity, victim: player, age: 0, stared: 0, close: isMisty() ? MIST_TOO_CLOSE : TOO_CLOSE });
   face(entity, player.location);
   // Un relincho lejano que viene de su lado: la unica pista
   const at = player.location, d = flat(spot, at) || 1;
@@ -96,7 +101,7 @@ function step(s) {
   let watched = false;
   for (const p of entity.dimension.getPlayers({ location: at, maxDistance: 80 })) {
     if (p.getGameMode() === GameMode.Spectator) continue;
-    if (Math.hypot(flat(p.location, at), p.location.y - at.y) < TOO_CLOSE) { vanish(s); return; }
+    if (Math.hypot(flat(p.location, at), p.location.y - at.y) < s.close) { vanish(s); return; }
     const eye = p.getHeadLocation(), v = p.getViewDirection();
     const d = { x: chest.x - eye.x, y: chest.y - eye.y, z: chest.z - eye.z };
     const cos = (v.x * d.x + v.y * d.y + v.z * d.z) / Math.hypot(d.x, d.y, d.z);
@@ -126,7 +131,7 @@ system.runInterval(() => {
   const now = world.getAbsoluteTime();
   for (const player of world.getAllPlayers()) {
     try {
-      if (Math.random() >= CHANCE || !canPlay(player) || player.dimension.id !== "minecraft:overworld") continue;
+      if (Math.random() >= (isMisty() ? MIST_CHANCE : CHANCE) || !canPlay(player) || player.dimension.id !== "minecraft:overworld") continue;
       const next = player.getDynamicProperty(NEXT_KEY) ?? 0;
       // Si alguien atraso el reloj del mundo, la espera guardada no vale
       if (now < next && next - now <= COOLDOWN) continue;

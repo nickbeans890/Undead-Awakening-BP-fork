@@ -11,6 +11,14 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Soldado y oficial saqueadores (`udaw:pillager_soldier`, `udaw:pillager_officer`)
+- El pillager con arma de fuego se separa en dos, con uniforme negro. Siguen sustituyendo al 10 % de los pillagers vanilla (uno de cada cuatro es oficial).
+- Soldado: 24 de vida, arcabuz, 7,4 s de recarga y culatazo de 4 si te pegas a el. Oficial: 32 de vida, flintlock con 3 s de recarga y sable de 7 de cerca, con tres tajos.
+- La recarga usa las animaciones del jugador, con su sonido. Si se le interrumpe de cerca, empieza de nuevo.
+- El sustituto hereda la raid o la patrulla del pillager que reemplaza. Los capitanes ya no se reemplazan y conservan el estandarte.
+- `udaw:pillager` sigue existiendo solo para mundos viejos: al cargarse se convierte en uno de los dos.
+- `tools/generate-pillager-troops.py` (resource pack) genera modelos, texturas y animaciones.
+
 ### Alabarda: combate propio
 - Mismo manejo que los sables: click izquierdo ataca y click derecho cambia de tajo (↑ ↓ ← →). `scripts/sable_combat.js` tiene ahora un perfil por arma.
 - Mas lenta (1,5 s por tajo; el sable, 1,2 s) y con mas alcance: 8,5 bloques ↑, 8 ↓ y 7 los barridos (el sable, 6 y 5).
@@ -39,7 +47,7 @@ Todas las versiones relevantes de Undead Awakening.
 ### Los caidos vuelven (`udaw:zombie_soldier`)
 - Espadachines, piqueros y mosqueteros tienen nombre propio. Si un zombi mata a uno, su cuerpo queda en el suelo 12 s y tiene un 60 % de levantarse como zombi, con el mismo nombre y su arma. Los ultimos 3 s se sacude.
 - Se evita quemando el cuerpo (la botella de aceite sirve) o si el medico llega a tiempo.
-- 28 de vida y 5 de daño. Al mosquetero le queda una ultima bala.
+- 28 de vida y 5 de daño. El mosquetero golpea con la culata: ningun zombi usa armas de fuego, salvo el coracero.
 - Si se levanta y pasa un minuto sin jugadores a 72 bloques, se marcha y vuelve en una raid, desde la oleada 2 y como mucho dos por oleada, con un aviso que dice quien es. Se recuerdan 12.
 - Deja una placa (`udaw:dog_tag`) con su nombre, su oficio y el dia en que cayo, para colgarla en un marco.
 

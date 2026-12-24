@@ -1,0 +1,508 @@
+{
+  "format_version": "1.21.50",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:pillager_soldier",
+      "spawn_category": "monster",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": {
+        "udaw:pose": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "udaw:loaded": {
+          "type": "bool",
+          "default": true
+        }
+      }
+    },
+    "component_groups": {
+      "minecraft:celebrate": {
+        "minecraft:behavior.celebrate": {
+          "priority": 5,
+          "celebration_sound": "celebrate",
+          "sound_interval": {
+            "range_min": 2.0,
+            "range_max": 7.0
+          },
+          "jump_interval": {
+            "range_min": 1.0,
+            "range_max": 3.5
+          },
+          "duration": 30.0,
+          "on_celebration_end_event": {
+            "event": "minecraft:stop_celebrating",
+            "target": "self"
+          }
+        }
+      },
+      "minecraft:raid_configuration": {
+        "minecraft:dweller": {
+          "dwelling_type": "village",
+          "dweller_role": "hostile",
+          "update_interval_base": 60,
+          "update_interval_variant": 40,
+          "can_find_poi": false,
+          "can_migrate": true,
+          "first_founding_reward": 0
+        },
+        "minecraft:ambient_sound_interval": {
+          "value": 2.0,
+          "range": 4.0,
+          "event_name": "ambient.in.raid"
+        },
+        "minecraft:behavior.move_to_village": {
+          "priority": 5,
+          "speed_multiplier": 1.0,
+          "goal_radius": 2.0
+        }
+      },
+      "minecraft:raid_persistence": {
+        "minecraft:persistent": {}
+      },
+      "minecraft:patrol_follower": {
+        "minecraft:behavior.follow_target_captain": {
+          "priority": 5,
+          "speed_multiplier": 0.8,
+          "within_radius": 64,
+          "follow_distance": 5
+        },
+        "minecraft:behavior.hold_ground": {
+          "priority": 6,
+          "min_radius": 10,
+          "broadcast": true,
+          "broadcast_range": 8
+        }
+      },
+      "udaw:gun": {
+        "minecraft:behavior.ranged_attack": {
+          "priority": 4,
+          "attack_interval_min": 1.0,
+          "attack_interval_max": 2.0,
+          "attack_radius": 20
+        },
+        "minecraft:shooter": {
+          "def": "udaw:pillagerbullet"
+        }
+      },
+      "udaw:reload": {
+        "minecraft:timer": {
+          "time": 7.9,
+          "looping": false,
+          "time_down_event": {
+            "event": "udaw:ready",
+            "target": "self"
+          }
+        },
+        "minecraft:behavior.look_at_target": {
+          "priority": 4,
+          "look_distance": 32,
+          "probability": 1.0,
+          "angle_of_view_vertical": 360,
+          "angle_of_view_horizontal": 360
+        }
+      },
+      "udaw:melee": {
+        "minecraft:attack": {
+          "damage": 4
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 4,
+          "track_target": true,
+          "cooldown_time": 1.4,
+          "reach_multiplier": 1.5,
+          "speed_multiplier": 1.0
+        }
+      }
+    },
+    "components": {
+      "minecraft:is_hidden_when_invisible": {},
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 8 : 0"
+      },
+      "minecraft:ambient_sound_interval": {
+        "event_name": "ambient",
+        "range": 16,
+        "value": 8
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.9
+      },
+      "minecraft:type_family": {
+        "family": [
+          "pillager",
+          "monster",
+          "illager",
+          "mob",
+          "udaw_pillager_troop"
+        ]
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "deals_damage": "no",
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "pillager_bullet"
+              }
+            }
+          },
+          {
+            "deals_damage": "no",
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "pillager_cannon_bullet"
+              }
+            }
+          }
+        ]
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:health": {
+        "value": 24,
+        "max": 24
+      },
+      "minecraft:can_join_raid": {},
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:hurt_on_condition": {
+        "damage_conditions": [
+          {
+            "filters": {
+              "test": "in_lava",
+              "subject": "self",
+              "operator": "==",
+              "value": true
+            },
+            "cause": "lava",
+            "damage_per_tick": 4
+          }
+        ]
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/pillager_soldier.json"
+      },
+      "minecraft:movement": {
+        "value": 0.35
+      },
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:nameable": {},
+      "minecraft:despawn": {
+        "despawn_from_distance": {}
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:follow_range": {
+        "value": 64
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.avoid_mob_type": {
+        "priority": 1,
+        "entity_types": [
+          {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "value": "creaking"
+            },
+            "max_dist": 8,
+            "sprint_speed_multiplier": 1.2
+          }
+        ]
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1,
+        "entity_types": {
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "operator": "!=",
+            "value": "illager"
+          },
+          "max_dist": 64
+        }
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 2,
+        "must_see": true,
+        "reselect_targets": true,
+        "within_radius": 16.0,
+        "entity_types": [
+          {
+            "filters": {
+              "any_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "player"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "villager"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "zombie"
+                },
+                {
+                  "test": "is_family",
+                  "value": "zombie",
+                  "subject": "other"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "irongolem"
+                },
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "wandering_trader"
+                }
+              ]
+            },
+            "max_dist": 100
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "villager"
+                },
+                {
+                  "test": "has_component",
+                  "subject": "other",
+                  "operator": "!=",
+                  "value": "minecraft:is_baby"
+                }
+              ]
+            },
+            "max_dist": 16
+          }
+        ]
+      },
+      "minecraft:behavior.random_stroll": {
+        "priority": 8,
+        "speed_multiplier": 1
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 9,
+        "look_distance": 8
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 10
+      },
+      "minecraft:target_nearby_sensor": {
+        "inside_range": 2.6,
+        "outside_range": 5.1,
+        "must_see": true,
+        "on_inside_range": {
+          "event": "udaw:close_in",
+          "target": "self"
+        },
+        "on_outside_range": {
+          "event": "udaw:step_back",
+          "target": "self"
+        }
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "udaw:gun"
+          ]
+        }
+      },
+      "minecraft:spawn_for_raid": {
+        "add": {
+          "component_groups": [
+            "udaw:gun",
+            "minecraft:raid_configuration",
+            "minecraft:raid_persistence"
+          ]
+        }
+      },
+      "minecraft:spawn_as_patrol_follower": {
+        "add": {
+          "component_groups": [
+            "udaw:gun",
+            "minecraft:patrol_follower"
+          ]
+        }
+      },
+      "udaw:fired": {
+        "remove": {
+          "component_groups": [
+            "udaw:gun",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:reload"
+          ]
+        },
+        "set_property": {
+          "udaw:pose": 1,
+          "udaw:loaded": false
+        }
+      },
+      "udaw:ready": {
+        "remove": {
+          "component_groups": [
+            "udaw:reload",
+            "udaw:melee"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:gun"
+          ]
+        },
+        "set_property": {
+          "udaw:pose": 0,
+          "udaw:loaded": true
+        }
+      },
+      "udaw:close_in": {
+        "sequence": [
+          {
+            "filters": {
+              "test": "int_property",
+              "domain": "udaw:pose",
+              "operator": "!=",
+              "value": 2
+            },
+            "remove": {
+              "component_groups": [
+                "udaw:gun",
+                "udaw:reload"
+              ]
+            },
+            "add": {
+              "component_groups": [
+                "udaw:melee"
+              ]
+            },
+            "set_property": {
+              "udaw:pose": 2
+            }
+          }
+        ]
+      },
+      "udaw:step_back": {
+        "sequence": [
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "int_property",
+                  "domain": "udaw:pose",
+                  "operator": "==",
+                  "value": 2
+                },
+                {
+                  "test": "bool_property",
+                  "domain": "udaw:loaded",
+                  "operator": "==",
+                  "value": false
+                }
+              ]
+            },
+            "trigger": "udaw:fired"
+          },
+          {
+            "filters": {
+              "all_of": [
+                {
+                  "test": "int_property",
+                  "domain": "udaw:pose",
+                  "operator": "==",
+                  "value": 2
+                },
+                {
+                  "test": "bool_property",
+                  "domain": "udaw:loaded",
+                  "operator": "==",
+                  "value": true
+                }
+              ]
+            },
+            "trigger": "udaw:ready"
+          }
+        ]
+      },
+      "minecraft:start_celebrating": {
+        "sequence": [
+          {
+            "add": {
+              "component_groups": [
+                "minecraft:celebrate"
+              ]
+            }
+          },
+          {
+            "filters": {
+              "test": "has_nametag",
+              "value": false
+            },
+            "remove": {
+              "component_groups": [
+                "minecraft:raid_persistence"
+              ]
+            }
+          }
+        ]
+      },
+      "minecraft:stop_celebrating": {
+        "remove": {
+          "component_groups": [
+            "minecraft:celebrate"
+          ]
+        }
+      },
+      "minecraft:raid_expired": {
+        "sequence": [
+          {
+            "filters": {
+              "test": "has_nametag",
+              "value": false
+            },
+            "remove": {
+              "component_groups": [
+                "minecraft:raid_persistence"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

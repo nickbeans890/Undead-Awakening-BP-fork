@@ -30,7 +30,7 @@ const MAX_ROSTER = 12;
 const NAMES = ["Aldric", "Alonso", "Anselmo", "Bastián", "Beltrán", "Berthold", "Bruno", "Casimir", "Conrad", "Dámaso", "Diego", "Edmund", "Elías", "Emeric", "Fabián", "Federico", "Gaspar", "Godric", "Gonzalo", "Hernán", "Hugo", "Íñigo", "Jacques", "Joaquín", "Klaus", "Lázaro", "Leopold", "Lope", "Lucio", "Marcel", "Martín", "Mateo", "Nuno", "Osric", "Otto", "Pascual", "Ramiro", "Rodrigo", "Rufus", "Sancho", "Tomás", "Ulrich", "Valentín", "Vasco", "Walter", "Yago"];
 
 const bodies = new Map();           // id -> { entity, name, kind, day, age, rises, done }
-const risen = new Map();            // id -> { entity, name, kind, day, alone, shot }
+const risen = new Map();            // id -> { entity, name, kind, day, alone }
 const attempt = (fn) => { try { return fn(); } catch { return undefined; } };
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const today = () => attempt(() => world.getDay()) ?? 0;
@@ -142,11 +142,6 @@ export function returnWithRaid(zombie, who, players) {
 
 function stepRisen(s) {
   const { entity } = s;
-  // Al mosquetero le quedaba una bala: la gasta en cuanto ve a alguien
-  if (s.kind === 2 && !s.shot && system.currentTick - (s.since ??= system.currentTick) > 60) {
-    const target = around(entity, 16).filter((p) => flat(p.location, entity.location) > 5 && !/creative|spectator/i.test(String(p.getGameMode())))[0];
-    if (target && !entity.getBlockFromViewDirection({ maxDistance: 3 })) { s.shot = true; lastShot(entity, target); }
-  }
   // Sin nadie cerca, se marcha: volvera en una raid. Los de la raid en curso se quedan.
   if (entity.hasTag("udaw_raid_zombie")) return;
   s.alone = around(entity, FORGET_RANGE).length ? 0 : s.alone + 20;
@@ -154,29 +149,6 @@ function stepRisen(s) {
   writeRoster([...readRoster(), [s.name, s.kind, s.day]]);
   risen.delete(entity.id);
   entity.remove();
-}
-
-function lastShot(entity, target) {
-  const aim = () => {
-    const a = entity.location, b = target.location;
-    entity.setRotation({ x: 0, y: (Math.atan2(-(b.x - a.x), b.z - a.z) * 180) / Math.PI });
-  };
-  aim();
-  attempt(() => entity.addEffect("slowness", 28, { amplifier: 255, showParticles: false }));
-  attempt(() => entity.playAnimation(`${ANIM}shoot`, { controller: "udaw_fallen" }));
-  system.runTimeout(() => attempt(() => {
-    if (!entity.isValid || !target.isValid) return;
-    aim();
-    const a = entity.location, b = target.location, f = entity.getViewDirection();
-    const from = { x: a.x + f.x * 1.2, y: a.y + 1.4, z: a.z + f.z * 1.2 };
-    const d = { x: b.x - from.x, y: b.y + 1 - from.y, z: b.z - from.z }, l = Math.hypot(d.x, d.y, d.z) || 1;
-    const ball = entity.dimension.spawnEntity("udaw:pillagerbullet", from);
-    const projectile = ball.getComponent("minecraft:projectile");
-    projectile.owner = entity;
-    projectile.shoot({ x: (d.x / l) * 2.2, y: (d.y / l) * 2.2 + l * 0.003, z: (d.z / l) * 2.2 }, { uncertainty: 3 });
-    entity.dimension.playSound("arquebusshot", from, { volume: 1, pitch: 0.9 });
-    entity.dimension.spawnParticle("minecraft:campfire_smoke_particle", from);
-  }), 18);
 }
 
 // ───────── Muertes ─────────

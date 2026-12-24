@@ -5,7 +5,7 @@
       "identifier": "udaw:pillager",
       "runtime_identifier": "minecraft:pillager",
       "spawn_category": "monster",
-      "is_spawnable": true,
+      "is_spawnable": false,
       "is_summonable": true
     },
 

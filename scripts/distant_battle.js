@@ -35,7 +35,14 @@ export function compose(won = Math.random() < 0.5) {
   let t = 0;
   // 1. Alguien ha visto algo
   for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) { add(t, "shot", between(0.4, 0.65)); t += between(1.2, 4.5); }
-  add(t, "horde", 0.45); t += between(2.5, 4);
+  add(t, "horde", 0.7); t += between(3, 4.5);
+  // Un cruce de golpes: varios seguidos, casi todos de hoja (metal de Minecraft)
+  const exchange = (from, volume) => {
+    for (let i = 0, at = from, n = 2 + Math.floor(Math.random() * 3); i < n; i++) {
+      add(at, Math.random() < 0.7 ? "blade" : "shield", volume * between(0.55, 1));
+      at += between(0.2, 0.55);
+    }
+  };
   // 2. Descargas cerradas y cañon
   for (let i = 0, n = 2 + Math.floor(Math.random() * 2); i < n; i++) {
     add(t, "volley", between(0.75, 0.95));
@@ -44,10 +51,12 @@ export function compose(won = Math.random() < 0.5) {
     t += between(5, 8);
   }
   // 3. Los alcanzan
+  add(t, "charge", 0.75); t += between(2, 3);
   const clash = 4 + Math.floor(Math.random() * 3);
   for (let i = 0; i < clash; i++) {
     const fade = 1 - (i / clash) * 0.45;
-    add(t, "melee", 0.7 * fade);
+    add(t, "melee", 0.6 * fade);
+    for (let k = 0, n = 3 - Math.floor(i / 2); k < n; k++) exchange(t + k * 1.5 + between(0, 0.9), 0.8 * fade);
     if (Math.random() < 0.6) add(t + between(0.5, 4), "shot", 0.55 * fade);
     if (Math.random() < 0.35) add(t + between(1, 4), "cannon", 0.75 * fade);
     if (Math.random() < 0.4) add(t + between(1, 4.5), "scream", 0.6 * fade);

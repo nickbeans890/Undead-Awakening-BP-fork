@@ -19,7 +19,7 @@ Todas las versiones relevantes de Undead Awakening.
 - Para probarla: `/scriptevent udaw:mist`; otra vez para quitarla.
 
 ### Batallas lejanas (`scripts/distant_battle.js`)
-- Una noche de cada cuatro, mas o menos, se oye un combate de cerca de un minuto: tiros sueltos, descargas, cañon, espadas y gritos, cada vez mas apagado. Cada batalla es distinta y puede acabar bien o mal.
+- Una noche de cada cuatro, mas o menos, se oye un combate de cerca de un minuto: la horda, tiros sueltos, descargas, cañon, la carga del coracero, golpes de metal y gritos, cada vez mas apagado. Cada batalla es distinta y puede acabar bien o mal.
 - Viene de un punto fijo del mundo: todos los jugadores la oyen del mismo lado. Solo es sonido. Con niebla es mas frecuente.
 - Para probarla: `/scriptevent udaw:battle`.
 

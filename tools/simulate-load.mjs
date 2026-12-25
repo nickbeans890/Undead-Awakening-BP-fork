@@ -81,6 +81,11 @@ writeFileSync(
     JSON.stringify({ name: "@minecraft/server", version: API_VERSION, type: "module", main: "index.js" }, null, 2),
 );
 writeFileSync(join(SIM_ROOT, "node_modules", "@minecraft", "server", "index.js"), stub);
+const uiDir = join(SIM_ROOT, "node_modules", "@minecraft", "server-ui");
+mkdirSync(uiDir, { recursive: true });
+writeFileSync(join(uiDir, "package.json"), JSON.stringify({ name: "@minecraft/server-ui", type: "module", main: "index.js" }));
+writeFileSync(join(uiDir, "index.js"), ["ActionFormData", "ModalFormData", "MessageFormData", "FormCancelationReason", "FormRejectReason"]
+    .map((name) => `export const ${name} = globalThis.__udawStub("${name}");`).join("\n").replace(/^/, 'import "@minecraft/server";\n'));
 cpSync(SCRIPTS_DIR, join(SIM_ROOT, "scripts"), { recursive: true });
 
 /* ── carga del bundle ── */

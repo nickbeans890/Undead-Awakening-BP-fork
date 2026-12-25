@@ -61,6 +61,7 @@ import "./raid_zombies.js";
 import "./mist.js";
 import "./distant_battle.js";
 import "./snail.js";
+import "./journal.js";
 import "./corpse.js";
 
 

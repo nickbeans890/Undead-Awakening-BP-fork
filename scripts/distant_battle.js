@@ -28,6 +28,9 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const between = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+/** ¿Este jugador esta oyendo una batalla ahora mismo? */
+export const hearsBattle = (player) => !!battle && flat(player.location, battle.at) < HEARD;
+
 /** Escribe el combate entero: tiros sueltos, descargas, cañon, choque y final. */
 export function compose(won = Math.random() < 0.5) {
   const notes = [];                 // [segundo, sonido, volumen]

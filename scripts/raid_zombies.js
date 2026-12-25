@@ -2,6 +2,7 @@ import { world, system, GameMode, EquipmentSlot } from "@minecraft/server";
 import * as MC from "@minecraft/server";
 import { t, tr } from "./i18n.js";
 import { golemEntrance } from "./entities/zombie_golem.js";
+import { discover } from "./journal.js";
 import { takeFallen, returnWithRaid } from "./entities/fallen_soldiers.js";
 
 const RAID_ITEM_ID = "udaw:raid_bottle";
@@ -652,6 +653,7 @@ function creditParticipant(player, kill) {
     if (!rec) {
         rec = { id: player.id, kills: 0, died: false };
         state.participants.set(player.id, rec);
+        discover(player, "raid");
     }
     if (kill) rec.kills++;
 }

@@ -4,6 +4,20 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### La fortaleza de los saqueadores (`scripts/entities/fortress.js`)
+- **Una sola por mundo**, de 1100 a 1900 bloques del punto de aparicion (mas lejos si no hay sitio). Busca terreno llano, sin agua ni construcciones; vale para mundos ya empezados. Se construye cuando alguien se acerca a 420 bloques.
+- Muralla con torres, campamento, cuadras de devastadores, patio de armas, segunda muralla y castillo de cuatro plantas con escaleras hasta la azotea. La genera `tools/build-fortress.py`, que comprueba que a todos los puestos se llega andando.
+- 59 defensores sanos. No reaparecen: el mundo recuerda los caidos. Los 26 de los adarves no dejan su puesto y disparan hasta a 32 bloques (`udaw:sentry`); si alguien sube, pelean como los demas.
+- Cinco tablas de botin (`fortress_*`). La mejor, en la ultima planta.
+- El vortice de la azotea (`udaw:vortex`) todavia no se puede cerrar. Quedan preparados `vortexAt()` y `sealVortex()`.
+- Pruebas: `/scriptevent udaw:fortress` dice donde esta; con `here`, la levanta delante del jugador.
+
+### El resplandor verde (`scripts/vortex_glow.js`)
+- En las noches despejadas, cada jugador ve a lo lejos una luz verde hacia la fortaleza, desde cualquier punto de la superficie. Crece al acercarse y la tapan montes y arboles.
+- El vortice se ve en 3D de cerca y como particula hasta a 150 bloques. Todo sale de `tools/generate-vortex.py` (RP).
+- Prueba: `/scriptevent udaw:glow` lo muestra a cualquier hora.
+- El diario suma dos paginas: el resplandor y la fortaleza.
+
 ### Arcabuz: recarga sincronizada con el sonido
 - `scripts/arm_pose.js` lanza los brazos de la recarga a la vez que el sonido (`startReloadPose`) y los devuelve a su pose al terminar o soltar el boton (`endReloadPose`).
 - La recarga pasa de 7 s a **7,4 s**: el segundo golpe de la baqueta suena en el 7,12 y antes se cortaba.

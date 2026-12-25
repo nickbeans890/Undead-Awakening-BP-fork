@@ -9,6 +9,7 @@
     },
 
     "component_groups": {
+      "udaw:garrison": { "minecraft:persistent": {} },
       "minecraft:celebrate": {
         "minecraft:behavior.celebrate": {
           "priority": 5,
@@ -350,6 +351,7 @@
     },
 
     "events": {
+      "udaw:garrison": { "add": { "component_groups": ["udaw:garrison"] } },
       "minecraft:entity_spawned": {
         "add": {
           "component_groups": [

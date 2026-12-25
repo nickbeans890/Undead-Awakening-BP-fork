@@ -9,6 +9,7 @@ const OFFICER_CHANCE     = 0.25; // uno de cada cuatro
 const CANNON_ID          = "udaw:pillager_cannon";
 const VANILLA_VINDICATOR = "minecraft:vindicator";
 const PILLAGERZOMBIE_ID  = "udaw:pillagerzombie";
+const FORT_GUARD         = "udaw_fort_guard"; // los de la fortaleza (fortress.js) se quedan como son
 const PILLAGER_BULLET_ID = "udaw:pillagerbullet";
 const SPAWN_CHANCE       = 0.10; // 10%
 const CANNON_SPAWN_CHANCE = 0.05; // 5%
@@ -48,7 +49,7 @@ function replacePillager(entity, newTypeId) {
 
     system.run(() => {
         try {
-            if (!entity.isValid) return;
+            if (!entity.isValid || entity.hasTag(FORT_GUARD)) return;
             birth ??= bornAs.get(id);
             if (birth && !PASS_ON.has(birth)) return;
             const rot = entity.getRotation();

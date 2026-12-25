@@ -53,6 +53,8 @@ import "./entities/headless_rider.js";
 import "./entities/headless_watcher.js";
 import "./entities/ghost_ship.js";
 import "./entities/manor.js";
+import "./entities/fortress.js";
+import "./vortex_glow.js";
 import "./entities/scarecrow.js";
 import "./entities/big_ship.js";
 import "./entities/big_ship_destroyed.js";

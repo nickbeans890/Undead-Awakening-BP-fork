@@ -31,6 +31,8 @@ export const SECTIONS = [
     entries: [
       { id: "manor", near: "udaw:manor", range: 40 },
       { id: "camp", near: "udaw:spawner2", range: 40 },
+      { id: "glow" },
+      { id: "fortress" },
       { id: "hollow", near: "udaw:scarecrow", range: 32 },
       { id: "mist" },
       { id: "battle" },

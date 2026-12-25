@@ -569,7 +569,7 @@ function tidy(entity) {
   if (entity.typeId === POST || entity.typeId === GRENADE) { if (![...patrols].some((s) => s.members.some((m) => m.post.id === entity.id))) entity.remove(); return; }
   if ((entity.typeId !== SOLDIER && entity.typeId !== OFFICER) || memberOf.has(entity.id)) return;
   if (entity.getProperty("udaw:drill")) release({ entity });
-  else entity.triggerEvent("udaw:resume");      // los de versiones anteriores no tenian este grupo
+  else if (!entity.getProperty("udaw:sentry")) entity.triggerEvent("udaw:resume");      // los de versiones anteriores no tenian este grupo
 }
 try {
   world.afterEvents.entityLoad.subscribe((ev) => { attempt(() => tidy(ev.entity)); });

@@ -17,6 +17,8 @@ const CLEAR = "animation.udaw.arquebus.arm_clear";
 const RELOAD_ANIM = {
     "udaw:arcabuz": "animation.udaw.arquebus.arm_reload",
     "udaw:flintlockgun": "animation.gun.arm_reload",
+    "udaw:kalthoff": "animation.udaw.kalthoff.arm_reload",
+    "udaw:lorenzoni": "animation.udaw.lorenzoni.arm_reload",
     "udaw:hand_cannon": "animation.hand_cannon.arm_reload1",
     "udaw:hand_cannon_oil": "animation.hand_cannon.arm_reload2",
 };
@@ -24,12 +26,14 @@ const RELOAD_ANIM = {
 const pose = new Map();      // playerId -> animacion puesta
 const reloading = new Map(); // playerId -> item que se esta recargando
 
+const PISTOLS = ["udaw:flintlockgun", "udaw:lorenzoni"];
+const GUNS = ["udaw:arcabuz", "udaw:hand_cannon", "udaw:kalthoff", ...PISTOLS];
 function isGun(id) {
-    return !!id && (id.startsWith("udaw:arcabuz") || id.startsWith("udaw:flintlockgun") || id.startsWith("udaw:hand_cannon"));
+    return !!id && GUNS.some((gun) => id.startsWith(gun));
 }
 
 function holdAnim(id) {
-    return id.startsWith("udaw:flintlockgun") ? HOLD_SHORT : HOLD_LONG;
+    return PISTOLS.some((gun) => id.startsWith(gun)) ? HOLD_SHORT : HOLD_LONG;
 }
 
 function playHold(player, itemId) {

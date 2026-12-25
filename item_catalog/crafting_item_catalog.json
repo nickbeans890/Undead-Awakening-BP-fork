@@ -38,6 +38,8 @@
                         "items": [
                             "udaw:arcabuz",
                             "udaw:flintlockgun",
+                            "udaw:kalthoff",
+                            "udaw:lorenzoni",
                             "udaw:repeating_crossbow",
                             "udaw:hand_cannon",
                             "udaw:cannon_spawn_egg"

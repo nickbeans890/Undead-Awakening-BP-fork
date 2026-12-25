@@ -100,7 +100,7 @@ function hasItem(player, itemId) {
     return true;
 }
 
-function decreaseItemDurability(player, item) {
+export function decreaseItemDurability(player, item) {
     const gamemode = player.getGameMode();
     if (gamemode !== GameMode.Survival && gamemode !== GameMode.Adventure) return item;
     const comp = item.getComponent(ItemDurabilityComponent.componentId);
@@ -116,7 +116,7 @@ function decreaseItemDurability(player, item) {
     return item;
 }
 
-function getItemCount(player, itemId) {
+export function getItemCount(player, itemId) {
     if (player.getGameMode() === GameMode.Creative) return 999;
     let total = 0;
     const equippable = player.getComponent(EntityEquippableComponent.componentId);
@@ -136,12 +136,12 @@ function getItemCount(player, itemId) {
     return total;
 }
 
-function hasItemCount(player, itemId, count) {
+export function hasItemCount(player, itemId, count) {
     if (player.getGameMode() === GameMode.Creative) return true;
     return getItemCount(player, itemId) >= count;
 }
 
-function removeItemCount(player, itemId, count) {
+export function removeItemCount(player, itemId, count) {
     if (player.getGameMode() === GameMode.Creative) return true;
     let remaining = count;
     const equippable = player.getComponent(EntityEquippableComponent.componentId);
@@ -283,7 +283,7 @@ export function convertItem(from, toId) {
 
 /* ================= SONIDO DE RECARGA ================= */
 
-function startReloadSound(player, soundId, watchItemId) {
+export function startReloadSound(player, soundId, watchItemId) {
     const pid = player.id;
     const key = reloadKey(player, soundId);
     if (reloadingNow.has(key)) return false;
@@ -309,7 +309,7 @@ function startReloadSound(player, soundId, watchItemId) {
     return true;
 }
 
-function stopReloadSound(player, soundId) {
+export function stopReloadSound(player, soundId) {
     const key = reloadKey(player, soundId);
     try { player.runCommand(`stopsound @a ${soundId}`); } catch (_) {}
     reloadingNow.delete(key);
@@ -321,7 +321,8 @@ function stopReloadSound(player, soundId) {
 
 /* ================= PARTICULAS Y SHAKE ================= */
 
-function spawnMuzzleEffects(player, shootSound, fiery = false) {
+/** Fogonazo y humo en la boca del arma, sin sonido. */
+export function muzzleBlast(player, fiery = false) {
     const rot = player.getRotation();
     const rad = (rot.y * Math.PI) / 180;
     const muzzle = {
@@ -329,11 +330,14 @@ function spawnMuzzleEffects(player, shootSound, fiery = false) {
         y: player.location.y + 1.4,
         z: player.location.z + (Math.cos(rad) * 0.8),
     };
-    const dim = player.dimension;
+    gunBlast(player.dimension, muzzle, player.getViewDirection(), fiery);
+}
+
+function spawnMuzzleEffects(player, shootSound, fiery = false) {
     if (shootSound !== "flintlockshoot") {
-        dim.playSound(shootSound, player.location, { volume: 5, maxDistance: 1000 });
+        player.dimension.playSound(shootSound, player.location, { volume: 5, maxDistance: 1000 });
     }
-    gunBlast(dim, muzzle, player.getViewDirection(), fiery);
+    muzzleBlast(player, fiery);
 }
 
 /* ================= ESTADO ================= */

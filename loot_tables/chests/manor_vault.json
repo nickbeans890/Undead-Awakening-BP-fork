@@ -5,6 +5,35 @@
       "entries": [
         {
           "type": "item",
+          "name": "udaw:kalthoff",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:iron_nugget",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 24,
+                "max": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
           "name": "minecraft:diamond",
           "weight": 1,
           "functions": [
@@ -43,18 +72,17 @@
       "entries": [
         {
           "type": "item",
-          "name": "udaw:diamond_sable",
-          "weight": 2
-        },
-        {
-          "type": "item",
-          "name": "udaw:heavy_diamond_helmet",
-          "weight": 2
-        },
-        {
-          "type": "item",
-          "name": "udaw:heavy_diamond_chestplate",
-          "weight": 1
+          "name": "minecraft:gunpowder",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 6,
+                "max": 10
+              }
+            }
+          ]
         }
       ]
     },

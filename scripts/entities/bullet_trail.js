@@ -1,7 +1,7 @@
 import { impactDust, waterSplash } from "../fx.js";
 import { world, system } from "@minecraft/server";
 
-const BULLET_IDS = new Set(["udaw:bullet", "udaw:bullet2", "udaw:bullet3", "udaw:cannonbullet", "udaw:pillagerbullet", "udaw:pillagercannonbullet"]);
+const BULLET_IDS = new Set(["udaw:bullet", "udaw:bullet2", "udaw:bullet3", "udaw:bullet_kalthoff", "udaw:bullet_lorenzoni", "udaw:cannonbullet", "udaw:pillagerbullet", "udaw:pillagercannonbullet"]);
 const TRAIL_INTERVAL = 4;
 const SMOKE_PARTICLE = "udaw:bullet_trail";
 const FIRE_PARTICLE = "udaw:fire_trail";

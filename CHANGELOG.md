@@ -11,6 +11,13 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Kalthoff y Lorenzoni (`scripts/repeaters.js`)
+- Dos armas de repeticion que no se fabrican: solo salen en la mansion del noble, una de cada. **Kalthoff**: 8 tiros, 18 de daño, 1,3 s entre disparos. **Lorenzoni**: 6 tiros, 9 de daño, 1 s.
+- Se llenan de una vez (9 s y 6 s): una pepita por tiro y 2 o 1 de polvora. Con menos pepitas se cargan los tiros que alcancen.
+- Tras cada disparo se ve la palanca, en primera y tercera persona. Los tiros que quedan salen sobre la barra al disparar y al sacar el arma.
+- Sus balas no aturden al coracero ni al guerrero, para no dejarlos clavados con la cadencia.
+- Modelos y animaciones: `tools/generate-repeaters.py` y `.mjs`; recarga sonora: `tools/generate-repeater-sounds.py` (todo en el RP).
+
 ### Ritmo de la horda y apariciones
 - El comun baja de 0,30 a 0,24 de velocidad; minero, leñador y pala, a 0,26.
 - La Velocidad I de la horda (`horde.js`) solo sale al haber golpes y dura 10 s. Antes se renovaba sin parar a todo zombi a menos de 64 bloques de un jugador.
@@ -32,7 +39,7 @@ Todas las versiones relevantes de Undead Awakening.
 - La marca de la casa hace ademas de spawner: mientras el golem siga vivo llega un refuerzo cada 10-18 s a la sala del jugador, fuera de su vista y con un maximo de 5 vivos (2 mas por jugador extra). Al matar al golem se acaban, y solo entonces la llave abre la reja.
 - La llave (`udaw:manor_key`) esta en el dormitorio y abre la reja de la camara. Sin ella no se pueden romper ni la reja ni el cofre.
 - En el estudio hay una carta firmada, traducida a los 5 idiomas.
-- Botin en `loot_tables/chests/manor_*.json`. `manor_vault` y `manor_study` llevan un premio provisional hasta que existan la Kalthoff y la Lorenzoni.
+- Botin en `loot_tables/chests/manor_*.json`. La Lorenzoni sale siempre en el estudio y la Kalthoff en la camara.
 - La casa y el sotano los genera `tools/build-manor.py`. El sotano lo coloca el script cuando se acerca un jugador.
 - Para probarla en terreno llano y despejado: `/scriptevent udaw:manor`.
 

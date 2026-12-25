@@ -22,7 +22,7 @@ const STUN_SHOT_DAMAGE = 0.5;       // parte del dano que entra con el tiro que 
 const GRAB_RANGE = 6;
 const DIG_UPS = 3;                  // zombis que puede sacar del suelo en toda su vida
 
-const BULLETS = new Set(["udaw:bullet", "udaw:bullet2", "udaw:bullet3", "udaw:musket_ball", "udaw:pillagerbullet"]);
+const BULLETS = new Set(["udaw:bullet", "udaw:bullet2", "udaw:bullet3", "udaw:bullet_kalthoff", "udaw:bullet_lorenzoni", "udaw:musket_ball", "udaw:pillagerbullet"]);
 const CANNONBALLS = new Set(["udaw:cannonbullet", "udaw:pillagercannonbullet"]);
 // Los pesados no se dejan lanzar
 const TOO_HEAVY = new Set([GOLEM, "udaw:zombie_cuirassier"]);

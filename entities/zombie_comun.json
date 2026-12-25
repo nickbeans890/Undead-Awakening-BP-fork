@@ -163,7 +163,7 @@
             },
             "udaw:free": {
                 "minecraft:movement": {
-                    "value": 0.3
+                    "value": 0.24
                 },
                 "minecraft:collision_box": {
                     "width": 0.5,
@@ -240,7 +240,7 @@
                 "max": 20
             },
             "minecraft:movement": {
-                "value": 0.3
+                "value": 0.24
             },
             "minecraft:annotation.break_door": {
                 "break_time": 5,

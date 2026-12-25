@@ -52,7 +52,7 @@
         "max": 20
       },
       "minecraft:movement": {
-        "value": 0.3
+        "value": 0.26
       },
       "minecraft:annotation.break_door": {
         "break_time": 5,

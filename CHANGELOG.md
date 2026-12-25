@@ -11,6 +11,13 @@ Todas las versiones relevantes de Undead Awakening.
 - El canon de mano tambien, con una animacion para metralla y otra para aceite. Sus duraciones no cambian.
 - Las armas de fuego ya no llaman a `animation.humanoid.crossbow_hold`, que no existe: esa llamada apagaba la pose de sujetar el arma y en tercera persona se veia el gesto vanilla de usar un item.
 
+### Ritmo de la horda y apariciones
+- El comun baja de 0,30 a 0,24 de velocidad; minero, leñador y pala, a 0,26.
+- La Velocidad I de la horda (`horde.js`) solo sale al haber golpes y dura 10 s. Antes se renovaba sin parar a todo zombi a menos de 64 bloques de un jugador.
+- `common_pack.js`: el comun sale en grupos de 2 a 4, con un tope de 12 cerca del jugador. Antes eran siempre 5 y sin tope real.
+- El zombi TNT (5) y el leñador (8) ya tienen peso de aparicion; del TNT, 2 como mucho bajo tierra.
+- En el oceano, abordador y pescador bajan de 100 a 60 y salen de 1 a 3, para dejar sitio a los nuevos.
+
 ### Zombis del mar
 - **Lastre** (`ballast.js`): camina por el fondo, se impulsa hasta 9 bloques, agarra a quien nade por encima y lo hunde. Suelta con 3 golpes o 9 de daño y queda aturdido (recibe el doble). Como mucho sujeta 7,5 s.
 - **Calafate** (`caulker.js`): se pega bajo el barco y le quita 5 de casco cada 2 s. Se oye a bordo y sale un aviso. Nunca baja el casco del 20 %; pegarle lo interrumpe. Maximo 2 por barco, y solo si hay alguien cerca.

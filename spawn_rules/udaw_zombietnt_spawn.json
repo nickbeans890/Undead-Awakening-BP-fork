@@ -14,9 +14,10 @@
           "max": 4,
           "adjust_for_weather": true
         },
+        "minecraft:weight": { "default": 5 },
         "minecraft:density_limit": {
           "surface": 1,
-          "underground": 5
+          "underground": 2
         },
         "minecraft:difficulty_filter": {
           "min": "easy",

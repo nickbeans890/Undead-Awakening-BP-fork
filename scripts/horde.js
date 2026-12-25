@@ -35,7 +35,7 @@
 //       a la vez y viene de lejos.
 //     · EL DIRECTOR: cada 0,5 s se busca el jugador mas amenazado (el que
 //       tiene mas zombis encima) y se marca como FOCO. Los zombis de su
-//       entorno se orientan hacia el y aceleran, asi que la horda se
+//       entorno se orientan hacia el, asi que la horda se
 //       reagrupa alrededor de el en vez de repartirse.
 //
 //  Coste: cero hasta que hay combate. Las consultas son siempre espaciales
@@ -67,10 +67,11 @@ const FOCUS_BUDGET = 48;         // zombis marcados por ciclo como maximo
 // Presupuesto global de escrituras por tick (ondas + director).
 const TICK_BUDGET = 48;
 
-// Prisa de la horda alertada: speed I durante 20 s.
+// Prisa de la horda alertada: speed I durante 10 s desde el ultimo golpe.
+// Solo la da la ola: si la diera tambien el director, la tendrian siempre.
 // OJO: el efecto que acelera el movimiento es "speed" ("haste" solo acelera
 // la mineria y el ataque; las mobs no se ven afectadas por el).
-const SPEED_SECONDS = 20;
+const SPEED_TICKS = 200;
 const SPEED_AMPLIFIER = 0;
 
 // ─── Estado ───────────────────────────────────────────────────────────────
@@ -111,21 +112,21 @@ function takeBudget(amount) {
 // behaviours del JSON; aqui solo se prepara el terreno: orientacion y
 // velocidad. Por eso el radio de la IA (64) y el de la ola (64) son el
 // mismo numero: lo que la ola alcanza, la IA lo persigue.
-function markZombie(zombie, player, now) {
+function markZombie(zombie, player, now, rush = false) {
     try {
         if (!isAlive(zombie) || !isAlive(player)) return false;
         // El que se hace el muerto no se gira ni se delata
         if (zombie.typeId === "udaw:zombiecomun" && zombie.getProperty("udaw:kind") === 2) return false;
         const last = lastMark.get(zombie.id);
-        if (last !== undefined && now - last < ZOMBIE_MARK_CD) return false;
+        if (!rush && last !== undefined && now - last < ZOMBIE_MARK_CD) return false;
         const loc = player.location;
         try {
             zombie.lookAt({ x: loc.x, y: loc.y, z: loc.z });
         } catch (_) {
             // sin giro: el zombi sigue su camino
         }
-        try {
-            zombie.addEffect("speed", SPEED_SECONDS, {
+        if (rush) try {
+            zombie.addEffect("speed", SPEED_TICKS, {
                 amplifier: SPEED_AMPLIFIER,
                 showParticles: false,
             });
@@ -212,7 +213,7 @@ function processWaves() {
             if (!takeBudget(1)) break;
             try {
                 if (!isAlive(zombie) || !isZombie(zombie)) continue;
-                markZombie(zombie, wave.target, now);
+                markZombie(zombie, wave.target, now, true);
             } catch (_) {}
         }
     }

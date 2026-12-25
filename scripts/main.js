@@ -24,6 +24,7 @@ import "./weapons.js";
 import "./bayonet.js";
 import "./sable_combat.js";
 import "./entities/spawner2.js";
+import "./entities/common_pack.js";
 import "./entities/zombietnt.js";
 import "./entities/barrel_thrower.js";
 import "./entities/zombie_common.js";

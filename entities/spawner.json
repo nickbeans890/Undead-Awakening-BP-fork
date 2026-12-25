@@ -17,40 +17,27 @@
         "min_delay_secs": 1,
         "max_delay_secs": 2,
         "scheduled_events": [
-          { "event": "startdespawn" }
+          {
+            "event": "startdespawn"
+          }
         ]
       },
       "minecraft:behavior.summon_entity": {
-        "summon_choices": [{
-          "weight": 0
-        }]
+        "summon_choices": [
+          {
+            "weight": 0
+          }
+        ]
       },
       "minecraft:physics": {}
     },
     "events": {
       "startdespawn": {
         "add": {
-          "component_groups": ["despawn"]
-                  }
-      },
-      "minecraft:entity_spawned": {
-        "sequence": [
-          {
-            "sequence": [
-              {
-                "queue_command": {
-                  "command": [
-                    "summon udaw:zombiecomun ~~~",
-                    "summon udaw:zombiecomun ~~~",
-                    "summon udaw:zombiecomun ~~~",
-                    "summon udaw:zombiecomun ~~~",
-                    "summon udaw:zombiecomun ~~~"
-                  ]
-                }
-              }
-            ]
-          }
-        ]
+          "component_groups": [
+            "despawn"
+          ]
+        }
       }
     }
   }

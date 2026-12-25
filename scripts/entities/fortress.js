@@ -11,6 +11,9 @@
  * Los guardias salen una sola vez y el mundo recuerda cuales han caido. Los de los
  * adarves no se mueven de su puesto y disparan de lejos, hasta que se les sube encima.
  *
+ * Mientras el vortice siga abierto llegan refuerzos cerca de los jugadores, con un tope, igual
+ * que en la mansion. Al caer el veterano se acaban. A la azotea no sube nadie: es del jefe.
+ *
  * El vortice de la azotea es udaw:vortex; su luz a distancia la pone vortex_glow.js.
  * Debajo espera el veterano (veteran.js): al vencerlo se llama a sealVortex() y no vuelve.
  *
@@ -46,6 +49,16 @@ const WAKE = [64, 24];                        // distancia a la muralla para lle
 const GRACE = 4;                              // segundos con el trozo cargado antes de echar en falta a un guardia
 const SCAN = 20;
 
+const EXTRA = "udaw_fort_extra";               // los refuerzos; tambien llevan GUARD
+const EVERY = [200, 360];                     // de 10 a 18 s entre uno y otro
+const CROWD = 6;                              // refuerzos vivos a la vez...
+const PER_PLAYER = 2;                         // ...y cuantos mas por cada jugador de mas
+const BUSY = 9;                               // con tantos saqueadores ya cerca del jugador, no hace falta otro
+const KEEP_OFF = 7;                           // nunca salen tan cerca de alguien
+const LOOKOUT = 16;                           // a menos de esto, solo a su espalda
+const REACH = 44;                             // ni tan lejos que no lleguen
+const FORGET = 90;                            // sin nadie tan cerca de la muralla, los refuerzos se van
+
 const FLAT = { x0: -57, x1: 57, z0: -62, z1: 64 };
 const MARGIN = 14;                            // alrededor, un bloque de desnivel por cada paso
 const DEPTH = 22;
@@ -65,6 +78,11 @@ const BAD_BIOME = /ocean|river|beach|swamp|frozen_peaks/;
 const KINDS = ["udaw:pillager_soldier", "udaw:pillager_soldier", "udaw:pillager_officer", "minecraft:pillager",
   "minecraft:vindicator", "udaw:pillager_cannon", "minecraft:ravager", "minecraft:evocation_illager"];
 const ZONES = [FORTRESS.walls, FORTRESS.yard, FORTRESS.keep];
+const RELIEVES = [["udaw:pillager_soldier", 40], ["minecraft:pillager", 30], ["minecraft:vindicator", 20], ["udaw:pillager_officer", 10]];
+const inKeep = (l) => Math.abs(l.x) < 32 && l.z < 4 && l.z > -58;
+/** Por donde salen los refuerzos para alguien que esta en `l`: su misma planta del castillo, o el patio (y los adarves, si ha subido). */
+const doors = (l) => inKeep(l) ? FORTRESS.keep.filter(([, , y]) => Math.abs(y - l.y) <= 7)
+  : l.y > 5 ? [...FORTRESS.yard, ...FORTRESS.walls.filter(([, , y]) => y === 10)] : FORTRESS.yard;
 
 const attempt = (fn) => { try { return fn(); } catch { return undefined; } };
 const overworld = () => world.getDimension("overworld");
@@ -349,7 +367,7 @@ function garrison(dimension, people) {
   if (world.getDifficulty() === Difficulty.Peaceful) return;
   for (const { local: l } of people) {
     WAKE.forEach((reach, zone) => { if (outside(l) < reach) awake.add(zone); });
-    if (Math.abs(l.x) < 32 && l.z < 4 && l.z > -58) awake.add(2);
+    if (inKeep(l)) awake.add(2);
   }
   ZONES.forEach((posts, zone) => {
     const dead = world.getDynamicProperty(DEAD + zone) ?? 0;
@@ -371,6 +389,40 @@ function garrison(dimension, people) {
     const m = mob.location;
     if (people.some(({ player }) => Math.abs(player.location.y - m.y) < 3 && Math.hypot(player.location.x - m.x, player.location.z - m.z) < 9)) attempt(() => mob.triggerEvent("udaw:relieve"));
   }
+}
+
+let next;                                     // cuando toca el siguiente refuerzo
+const reserves = () => overworld().getEntities({ tags: [EXTRA] }).filter((e) => !e.typeId.includes("corpse"));
+const dismiss = () => attempt(() => { for (const e of reserves()) e.remove(); });
+
+/** Un saqueador mas en la planta del jugador, lejos de todos y fuera de su vista. */
+function reinforce(dimension, people) {
+  const now = system.currentTick;
+  const invaders = people.filter(({ player, local: l }) => outside(l) === 0 && l.y > -4 && l.y < FORTRESS.top - 3
+    && [GameMode.Survival, GameMode.Adventure].includes(player.getGameMode()));
+  if (!invaders.length || !vortexAt() || world.getDifficulty() === Difficulty.Peaceful) { next = undefined; return; }
+  next ??= now + EVERY[0];
+  if (now < next) return;
+  next = now + between(EVERY) * (world.getDifficulty() === Difficulty.Easy ? 1.6 : 1);
+  if (reserves().length >= CROWD + PER_PLAYER * (invaders.length - 1)) return;
+  const { player: chosen, local } = invaders[Math.floor(Math.random() * invaders.length)];
+  if (dimension.getEntities({ tags: [GUARD], location: chosen.location, maxDistance: 24 }).filter((e) => !e.typeId.includes("corpse")).length >= BUSY) return;
+  const spots = doors(local).filter(([, x, y, z]) => {
+    if (Math.hypot(x - local.x, z - local.z) > REACH) return false;
+    if (!people.every(({ player, local: l }) => {
+      const v = player.getViewDirection(), dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, y - l.y, dz);
+      return d >= KEEP_OFF && (d >= LOOKOUT || (dx * v.x + dz * v.z) / d < 0.2);
+    })) return false;
+    const block = attempt(() => dimension.getBlock({ x: site.x + x, y: site.y + y, z: site.z + z }));
+    return !!block && isPassable(block) && isPassable(block.above()) && !isPassable(block.below());
+  });
+  if (!spots.length) return;
+  const [, x, y, z] = spots[Math.floor(Math.random() * spots.length)], feet = { x: site.x + x + 0.5, y: site.y + y, z: site.z + z + 0.5 };
+  let r = Math.random() * RELIEVES.reduce((sum, [, w]) => sum + w, 0);
+  const mob = dimension.spawnEntity(RELIEVES.find(([, w]) => (r -= w) <= 0)?.[0] ?? RELIEVES[0][0], feet);
+  mob.addTag(GUARD);
+  mob.addTag(EXTRA);
+  attempt(() => mob.triggerEvent("udaw:garrison"));
 }
 
 function openVortex(dimension) {
@@ -407,11 +459,12 @@ function step() {
   }
   const people = near.filter(({ player, far }) => far < 200 && player.getGameMode() !== GameMode.Spectator)
     .map(({ player }) => { const l = player.location; return { player, local: { x: l.x - site.x - 0.5, y: l.y - site.y, z: l.z - site.z - 0.5 } }; });
-  if (!people.length) { awake.clear(); missing.clear(); return; }
+  if (!people.length) { awake.clear(); missing.clear(); next = undefined; return; }
   const dimension = overworld();
   openVortex(dimension);
   keepVeteran(dimension);
   garrison(dimension, people);
+  if (people.some(({ local }) => outside(local) < FORGET)) reinforce(dimension, people); else dismiss();
   for (const { player, local } of people) {
     if (outside(local) < 48) discover(player, "fortress");
     const v = vortexAt();
@@ -458,6 +511,8 @@ async function here(player) {
   laid.clear();
   hunt++;                                      // si se estaba buscando sitio, ya no hace falta
   for (const mob of guards.values()) attempt(() => mob.remove());
+  dismiss();
+  next = undefined;
   attempt(() => vortex?.remove());
   attempt(() => veteran?.remove());
   vortex = veteran = undefined;

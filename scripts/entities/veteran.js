@@ -621,7 +621,6 @@ function begin(s, name) {
 
 function choose(s) {
   const now = system.currentTick, d = flat(s.boss.location, s.target.location);
-  if (s.phase === 3 && s.order) { s.order = false; attempt(() => s.boss.setDynamicProperty(ORDER, true)); return "orden"; }
   const ready = Object.entries(ATTACKS).filter(([name, a]) => a.phase === s.phase && a.w && d >= a.min && d <= a.max && now >= (s.cd[name] ?? 0) && name !== s.last && !(a.big && s.wasBig))
     .map(([name, a]) => ({ name, weight: a.w * (a.when?.(s) ?? 1) }));
   let r = Math.random() * ready.reduce((sum, q) => sum + q.weight, 0);
@@ -674,6 +673,7 @@ function turnPhase(s) {
   later(s, 72, () => {
     sound(s, "mob.ravager.roar", 1.6, 0.8);
     show(s, "wave", "g", { ...s.boss.location, y: s.floor }, 0, { long: 16, time: 0.6 });
+    souls(s);
     shake(s, s.boss.location, 0.4, 24);
     for (const p of s.fighters) if (p.isValid && flat(p.location, s.boss.location) < 6) push(p, s.boss.location, 1.6, 0.4);
     tell(s, `udaw.veteran.rise${s.phase}`);
@@ -683,6 +683,9 @@ function turnPhase(s) {
 }
 
 const setPhase = (s, phase) => { s.phase = phase; s.cd = {}; attempt(() => s.boss.setProperty("udaw:phase", phase)); };
+
+/** La magia que se le escapa del cuerpo. */
+const souls = (s) => attempt(() => s.boss.dimension.spawnParticle("udaw:veteran_souls", { ...s.boss.location, y: s.boss.location.y + 0.4 }));
 
 /** Por fin cae. Con el se cierra el vortice de la fortaleza. */
 function finish(s) {
@@ -695,6 +698,7 @@ function finish(s) {
   const v = vortexAt(), l = s.boss.location, mine = v && flat(v, l) < 40 && Math.abs(v.y - l.y) < 24;
   for (let i = 0; i < 6; i++) later(s, 14 + i * 12, () => {
     show(s, "wave", "g", { ...l, y: s.floor }, 0, { long: 5 + i * 2, time: 0.7 });
+    souls(s);
     sound(s, "respawn_anchor.deplete", 1.2, 0.6 + i * 0.12);
   });
   later(s, 96, () => {
@@ -705,18 +709,21 @@ function finish(s) {
     }
     shake(s, l, 0.6, 40);
     world.sendMessage(t(mine ? "udaw.veteran.sealed" : "udaw.veteran.defeated"));
+  });
+  // Aparte de lo anterior: pase lo que pase, tiene que morir
+  later(s, 97, () => {
     s.over = true;
     const by = s.lastHitBy?.isValid ? { damagingEntity: s.lastHitBy } : {};
     attempt(() => s.boss.applyDamage(100000, { cause: EntityDamageCause.override, ...by }));
-    later(s, 2, () => { if (s.boss.isValid) attempt(() => s.boss.kill()); });
   });
+  for (const wait of [100, 140]) later(s, wait, () => attempt(() => s.boss.kill()));
 }
 
 function fallAsleep(s) {
   interrupt(s);
   s.mode = "sleep";
   s.target = undefined;
-  s.pending = s.broken = false;
+  s.pending = s.broken = s.fallen = false;
   s.posture = s.down = 0;
   stopMusic(s);
   attempt(() => s.boss.triggerEvent("udaw:rest"));
@@ -763,7 +770,7 @@ function step(s) {
   for (const q of due) {
     if (!boss.isValid) return;
     if (s.round !== round) break;
-    q.fn();
+    try { q.fn(); } catch (e) { console.warn(`[veterano] ${e}`); }      // un fallo no se lleva por delante lo demas
   }
   if (!boss.isValid) return;
 
@@ -781,8 +788,18 @@ function step(s) {
   if (s.mode === "turn") return drive(s, 0, 0);
 
   const h = health(boss);
-  if (s.phase === 3 && h.currentValue <= 1.5) return finish(s);
+  if (s.fallen || (s.phase === 3 && h.currentValue <= 1.5)) return finish(s);
   if (s.pending || (s.phase < 3 && h.currentValue <= h.effectiveMax * PHASE_FLOOR[s.phase - 1] + 0.5)) return turnPhase(s);
+  if (s.order) {
+    // La ultima orden empieza en el acto: mientras la espera no recibe dano
+    interrupt(s);
+    s.order = s.broken = false;
+    s.posture = s.down = 0;
+    s.next = undefined;
+    boss.setDynamicProperty(ORDER, true);
+    pickTarget(s);
+    return begin(s, "orden");
+  }
   if (s.broken) { s.broken = false; sound(s, "random.anvil_land", 1.2, 0.7); tell(s, "udaw.veteran.broken"); return fallOpen(s, POSTURE.down); }
   if (s.posture > 0 && now - s.postureAt > 80) s.posture = Math.max(0, s.posture - 0.2);
 
@@ -840,7 +857,7 @@ function register(boss) {
     boss, home, floor: boss.location.y, yaw: boss.getRotation().y, phase: boss.getProperty("udaw:phase") ?? 1, mode: "sleep",
     queue: [], round: 0, fx: new Map(), cd: {}, grudges: new Map(), music: new Set(), fighters: undefined, target: undefined, targetUntil: 0,
     began: 0, until: 0, rest: 0, aim: 0, drive: undefined, last: "", wasBig: false, posture: 0, postureAt: 0, broken: false, down: 0,
-    parry: 0, shot: -999, stuck: 0, alone: 0, crowd: 1, pending: false, order: false, over: false
+    parry: 0, shot: -999, stuck: 0, alone: 0, crowd: 1, pending: false, order: false, fallen: false, over: false
   };
   bosses.set(boss.id, s);
   setMove(s, "de_rodillas");
@@ -903,7 +920,8 @@ function soften(ev) {
   const damage = ev.damage * (s.down > now ? DOWN_BONUS : 1) / (1 + CROWD * (s.crowd - 1));
   const left = h.currentValue - floor;
   if (damage < left) { ev.damage = damage; return; }
-  if (waiting) s.order = true; else if (s.phase < 3) s.pending = true;
+  // El golpe final se apunta aqui: el juego redondea el dano, y la vida puede no llegar nunca a 1
+  if (waiting) s.order = true; else if (s.phase < 3) s.pending = true; else s.fallen = true;
   if (left > 0.01) ev.damage = left; else ev.cancel = true;
 }
 

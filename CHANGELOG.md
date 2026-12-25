@@ -14,7 +14,8 @@ Todas las versiones relevantes de Undead Awakening.
 - Si se van todos, vuelve a su sitio a los 35 s y recupera la vida, pero no las fases ya ganadas.
 - Botin: sable de diamante, fragmentos de netherita, diamantes y una manzana dorada encantada.
 - No depende de la fortaleza: invocado suelto pelea igual. Solo se levanta ante jugadores en supervivencia o aventura, y avisa a quien este en creativo.
-- Modelo **provisional**. Pruebas: `/scriptevent udaw:veteran`, `/scriptevent udaw:veteran <ataque>` y `/scriptevent udaw:veteran fase <1-3>`.
+- El golpe final cuenta aunque el juego redondee el dano, y la ultima orden empieza en el acto: ya no puede quedarse casi muerto sin recibir dano.
+- Pruebas: `/scriptevent udaw:veteran`, `/scriptevent udaw:veteran <ataque>` y `/scriptevent udaw:veteran fase <1-3>`.
 
 ### El Nether, cerrado hasta vencer al veterano (`scripts/nether_lock.js`)
 - Mientras gire el vortice, los portales del Overworld se apagan al encenderlos o al acercarse. Si alguien cruza igual, vuelve a donde estaba.
@@ -27,6 +28,7 @@ Todas las versiones relevantes de Undead Awakening.
 - Muralla con torres, campamento, cuadras de devastadores, patio de armas, segunda muralla y castillo de cuatro plantas con escaleras hasta la azotea. La genera `tools/build-fortress.py`, que comprueba que a todos los puestos se llega andando.
 - 59 defensores sanos. No reaparecen: el mundo recuerda los caidos. Los 26 de los adarves no dejan su puesto y disparan hasta a 32 bloques (`udaw:sentry`); si alguien sube, pelean como los demas.
 - Cinco tablas de botin (`fortress_*`). La mejor, en la ultima planta.
+- Mientras viva el veterano llegan refuerzos cerca de quien este dentro: uno cada 10-18 s, hasta 6 vivos a la vez y 2 mas por jugador. No suben a la azotea y se acaban al cerrarse el vortice.
 - El vortice de la azotea (`udaw:vortex`) se cierra al vencer al veterano.
 - Se construye en nueve trozos, para no cargar mucho mapa a la vez. Si uno no carga, sigue por ahi mas tarde.
 - Pruebas: `/scriptevent udaw:fortress` dice donde esta, o cuantos sitios ha mirado ya; con `here`, la levanta delante del jugador.

@@ -1,0 +1,123 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:veteran",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "udaw:phase": {
+          "type": "int",
+          "range": [
+            1,
+            3
+          ],
+          "default": 1,
+          "client_sync": true
+        },
+        "udaw:move": {
+          "type": "int",
+          "range": [
+            0,
+            40
+          ],
+          "default": 28,
+          "client_sync": true
+        },
+        "udaw:armed": {
+          "type": "bool",
+          "default": true,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:fighting": {
+        "minecraft:boss": {
+          "hud_range": 40,
+          "should_darken_sky": false
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "udaw_veteran",
+          "undead",
+          "monster",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 900,
+        "max": 900
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 2.0
+      },
+      "minecraft:movement": {
+        "value": 0.25
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": false,
+        "avoid_damage_blocks": true
+      },
+      "minecraft:jump.static": {},
+      "minecraft:variable_max_auto_step": {
+        "base_value": 1.0625,
+        "controlled_value": 1.0625,
+        "jump_prevented_value": 1.0625
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.95
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:persistent": {},
+      "minecraft:experience_reward": {
+        "on_death": "400"
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/veteran.json"
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "drowning",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "suffocation",
+            "deals_damage": "no"
+          }
+        ]
+      }
+    },
+    "events": {
+      "udaw:awaken": {
+        "add": {
+          "component_groups": [
+            "udaw:fighting"
+          ]
+        }
+      },
+      "udaw:rest": {
+        "remove": {
+          "component_groups": [
+            "udaw:fighting"
+          ]
+        }
+      }
+    }
+  }
+}

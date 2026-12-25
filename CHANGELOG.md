@@ -4,12 +4,23 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### El veterano, jefe final del Overworld (`scripts/entities/veteran.js`)
+- Espera de rodillas en la azotea de la fortaleza, bajo el vortice. Al vencerlo se llama a `sealVortex()`: el vortice y su resplandor desaparecen para siempre.
+- 900 de vida y **24 ataques, 8 por fase** (cambia al 65 % y al 30 %). Al 10 % lanza la ultima orden: ocho golpes seguidos y despues queda agotado.
+- Todo avisa con un destello en el arma y un sonido: **blanco** se bloquea, **verde** se esquiva, **ambar** se salta. Lo que llega lejos se marca antes en el suelo.
+- Bloquear a tiempo, o golpearlo a la vez que pega con un sable o una alabarda, le quita la guardia. Al romperla queda indefenso 4 s y recibe un 50 % mas de daño. Tambien si embiste contra un pilar o si el hilo del cambio de puesto se corta con uno.
+- No usa armas de fuego. Se puede vencer solo con armas vanilla o con las de polvora; desde mas de 28 bloques no se le hace nada.
+- Varios jugadores: recibe menos daño por cada uno de mas (sin tocar su vida), va cambiando de objetivo y cada marca vale para todos.
+- Si se van todos, vuelve a su sitio a los 35 s y recupera la vida, pero no las fases ya ganadas.
+- Botin: sable de diamante, fragmentos de netherita, diamantes y una manzana dorada encantada.
+- Modelo **provisional**. Pruebas: `/scriptevent udaw:veteran`, `/scriptevent udaw:veteran <ataque>` y `/scriptevent udaw:veteran fase <1-3>`.
+
 ### La fortaleza de los saqueadores (`scripts/entities/fortress.js`)
 - **Una sola por mundo**, de 1100 a 1900 bloques del punto de aparicion (mas lejos si no hay sitio). Busca terreno llano, sin agua ni construcciones; vale para mundos ya empezados. Se construye cuando alguien se acerca a 420 bloques.
 - Muralla con torres, campamento, cuadras de devastadores, patio de armas, segunda muralla y castillo de cuatro plantas con escaleras hasta la azotea. La genera `tools/build-fortress.py`, que comprueba que a todos los puestos se llega andando.
 - 59 defensores sanos. No reaparecen: el mundo recuerda los caidos. Los 26 de los adarves no dejan su puesto y disparan hasta a 32 bloques (`udaw:sentry`); si alguien sube, pelean como los demas.
 - Cinco tablas de botin (`fortress_*`). La mejor, en la ultima planta.
-- El vortice de la azotea (`udaw:vortex`) todavia no se puede cerrar. Quedan preparados `vortexAt()` y `sealVortex()`.
+- El vortice de la azotea (`udaw:vortex`) se cierra al vencer al veterano.
 - Pruebas: `/scriptevent udaw:fortress` dice donde esta; con `here`, la levanta delante del jugador.
 
 ### El resplandor verde (`scripts/vortex_glow.js`)

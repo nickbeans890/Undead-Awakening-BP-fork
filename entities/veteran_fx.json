@@ -1,0 +1,109 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:veteran_fx",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "udaw:shape": {
+          "type": "int",
+          "range": [
+            0,
+            11
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "udaw:tint": {
+          "type": "int",
+          "range": [
+            0,
+            5
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "udaw:long": {
+          "type": "float",
+          "range": [
+            0.0,
+            64.0
+          ],
+          "default": 1.0,
+          "client_sync": true
+        },
+        "udaw:wide": {
+          "type": "float",
+          "range": [
+            -180.0,
+            180.0
+          ],
+          "default": 1.0,
+          "client_sync": true
+        },
+        "udaw:time": {
+          "type": "float",
+          "range": [
+            0.0,
+            20.0
+          ],
+          "default": 1.0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:gone": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "inanimate"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.01,
+        "height": 0.01
+      },
+      "minecraft:health": {
+        "value": 1000,
+        "max": 1000
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:timer": {
+        "looping": false,
+        "time": 13,
+        "time_down_event": {
+          "event": "udaw:despawn",
+          "target": "self"
+        }
+      }
+    },
+    "events": {
+      "udaw:despawn": {
+        "add": {
+          "component_groups": [
+            "udaw:gone"
+          ]
+        }
+      }
+    }
+  }
+}

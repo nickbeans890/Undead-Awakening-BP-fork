@@ -9,7 +9,7 @@
  * adarves no se mueven de su puesto y disparan de lejos, hasta que se les sube encima.
  *
  * El vortice de la azotea es udaw:vortex; su luz a distancia la pone vortex_glow.js.
- * Todavia no se puede cerrar: quien lo haga solo tiene que llamar a sealVortex().
+ * Debajo espera el veterano (veteran.js): al vencerlo se llama a sealVortex() y no vuelve.
  *
  * Para probarla (con trucos):
  *   /scriptevent udaw:fortress        dice donde esta y a que distancia
@@ -26,7 +26,7 @@ const SEALED = "udaw:fortress_sealed";
 const DEAD = "udaw:fortress_dead_";           // + zona: un bit por guardia
 const GUARD = "udaw_fort_guard";              // pillager.js no sustituye a los que la llevan
 const SLOT = "udaw:fortress_slot";            // "sitio|zona|numero"
-const VORTEX = "udaw:vortex";
+const VORTEX = "udaw:vortex", VETERAN = "udaw:veteran";
 const AREA = "udaw:fortress_area";
 
 // ───────── Ajustes ─────────
@@ -257,13 +257,19 @@ async function alone(work) {
 const guards = new Map();                     // "zona|numero" -> entidad
 const missing = new Map();                    // "zona|numero" -> segundos echandolo en falta
 const awake = new Set();                      // zonas que ya se han despertado
-let vortex;
+let vortex, veteran;
 const stamp = () => `${site.x},${site.z}`;
 
 /** A quien corresponde un guardia que ya estaba en el mundo. Si esta repetido, sobra. */
 function recall(entity) {
   if (entity.typeId === VORTEX) {
     if (!vortexAt() || (vortex?.isValid && vortex.id !== entity.id)) entity.remove(); else vortex = entity;
+    return;
+  }
+  if (entity.typeId === VETERAN) {
+    const open = vortexAt();                                       // esto carga tambien `site`
+    if (!site || entity.getDynamicProperty(SLOT) !== stamp()) return;       // uno puesto a mano
+    if (!open || (veteran?.isValid && veteran.id !== entity.id)) entity.remove(); else veteran = entity;
     return;
   }
   if (!entity.hasTag(GUARD) || entity.typeId.includes("corpse") || !read()) return;
@@ -322,6 +328,17 @@ function openVortex(dimension) {
   if (time > GRACE) vortex = dimension.spawnEntity(VORTEX, at);
 }
 
+/** El veterano, de rodillas bajo el vortice, mirando a la escalera del sur. */
+function keepVeteran(dimension) {
+  const at = vortexAt();
+  if (!at || veteran?.isValid || !dimension.isChunkLoaded(at) || world.getDifficulty() === Difficulty.Peaceful) { missing.delete(VETERAN); return; }
+  const time = (missing.get(VETERAN) ?? 0) + 1;
+  missing.set(VETERAN, time);
+  if (time <= GRACE) return;
+  veteran = dimension.spawnEntity(VETERAN, { x: at.x, y: site.y + FORTRESS.top, z: at.z });
+  veteran.setDynamicProperty(SLOT, stamp());
+}
+
 function step() {
   const players = world.getAllPlayers().filter((p) => p.dimension.id === "minecraft:overworld");
   if (!read()) {
@@ -338,6 +355,7 @@ function step() {
   if (!people.length) { awake.clear(); missing.clear(); return; }
   const dimension = overworld();
   openVortex(dimension);
+  keepVeteran(dimension);
   garrison(dimension, people);
   for (const { player, local } of people) {
     if (outside(local) < 48) discover(player, "fortress");
@@ -368,6 +386,7 @@ system.run(() => {
   attempt(() => { if (world.tickingAreaManager.hasTickingArea(AREA)) world.tickingAreaManager.removeTickingArea(AREA); });
   attempt(() => { for (const e of overworld().getEntities({ tags: [GUARD] })) attempt(() => recall(e)); });
   attempt(() => { for (const e of overworld().getEntities({ type: VORTEX })) attempt(() => recall(e)); });
+  attempt(() => { for (const e of overworld().getEntities({ type: VETERAN })) attempt(() => recall(e)); });
 });
 
 // ───────── Prueba ─────────
@@ -383,7 +402,8 @@ async function here(player) {
   player.sendMessage(t("udaw.fortress.raising"));
   for (const mob of guards.values()) attempt(() => mob.remove());
   attempt(() => vortex?.remove());
-  vortex = undefined;
+  attempt(() => veteran?.remove());
+  vortex = veteran = undefined;
   guards.clear(); missing.clear(); awake.clear();
   ZONES.forEach((_, zone) => world.setDynamicProperty(DEAD + zone, 0));
   world.setDynamicProperty(SEALED, false);

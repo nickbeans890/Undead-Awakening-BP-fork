@@ -56,6 +56,7 @@ import "./entities/manor.js";
 import "./entities/fortress.js";
 import "./entities/veteran.js";
 import "./vortex_glow.js";
+import "./nether_lock.js";
 import "./entities/scarecrow.js";
 import "./entities/big_ship.js";
 import "./entities/big_ship_destroyed.js";

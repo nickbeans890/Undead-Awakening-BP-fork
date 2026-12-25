@@ -15,6 +15,12 @@ Todas las versiones relevantes de Undead Awakening.
 - Botin: sable de diamante, fragmentos de netherita, diamantes y una manzana dorada encantada.
 - Modelo **provisional**. Pruebas: `/scriptevent udaw:veteran`, `/scriptevent udaw:veteran <ataque>` y `/scriptevent udaw:veteran fase <1-3>`.
 
+### El Nether, cerrado hasta vencer al veterano (`scripts/nether_lock.js`)
+- Mientras gire el vortice, los portales del Overworld se apagan al encenderlos o al acercarse. Si alguien cruza igual, vuelve a donde estaba.
+- Los portales del Nether siguen funcionando: quien ya este alli puede salir. Tambien se respeta el ancla de reaparicion.
+- No cierra nada si el mundo aun no tiene fortaleza ni en Pacifico, donde el veterano no aparece.
+- `/scriptevent udaw:nether` dice como esta; con `off` y `on` se quita y se pone en ese mundo.
+
 ### La fortaleza de los saqueadores (`scripts/entities/fortress.js`)
 - **Una sola por mundo**, de 1100 a 1900 bloques del punto de aparicion (mas lejos si no hay sitio). Busca terreno llano, sin agua ni construcciones; vale para mundos ya empezados. Se construye cuando alguien se acerca a 420 bloques.
 - Muralla con torres, campamento, cuadras de devastadores, patio de armas, segunda muralla y castillo de cuatro plantas con escaleras hasta la azotea. La genera `tools/build-fortress.py`, que comprueba que a todos los puestos se llega andando.

@@ -11,7 +11,7 @@
  * Para verlo entero: /scriptevent udaw:journal all  (reset para vaciarlo) */
 
 import { world, system, ItemStack } from "@minecraft/server";
-import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { ActionFormData, FormCancelationReason, uiManager } from "@minecraft/server-ui";
 import { t } from "./i18n.js";
 import { SECTIONS } from "./journal_pages.js";
 import { isMisty } from "./mist.js";
@@ -166,6 +166,7 @@ try {
   world.beforeEvents.playerLeave.subscribe(({ player }) => {
     journals.get(player.id)?.save(player);
     journals.delete(player.id);
+    reading.delete(player.id);
   });
 } catch (error) {
   console.warn(`[event] Could not subscribe to world.playerLeave: ${error}`);
@@ -219,15 +220,26 @@ export function compose(journal, view) {
   return { slots, targets };
 }
 
-const opened = new Set();               // jugadores con el diario abierto
+const reading = new Map();              // id del jugador -> lectura en curso
+const REOPEN_TICKS = 10;                // el mismo toque puede llegar dos veces
+const TURN_TICKS = 2;                   // deja que la pantalla anterior termine de cerrarse
 
+/** Abre el diario. Si habia otra lectura (abierta o colgada), la sustituye: usar el
+ *  libro siempre lo abre, pase lo que pase con el formulario anterior. */
 async function open(player) {
-  if (opened.has(player.id)) return;
-  opened.add(player.id);
+  const before = reading.get(player.id);
+  if (before && system.currentTick - before.since < REOPEN_TICKS) return;
+  const mine = { since: system.currentTick };
+  reading.set(player.id, mine);
+  const current = () => player.isValid && reading.get(player.id) === mine;
   try {
+    if (before) {
+      attempt(() => uiManager.closeAllForms(player));
+      await system.waitTicks(TURN_TICKS);
+    }
     const journal = journalOf(player);
     let view = journal.last ?? { section: 0, entry: "h_intro" }, busy = 0;
-    while (view && player.isValid) {
+    while (view && current()) {
       journal.last = view;
       if (view.entry && !journal.read.has(view.entry)) { journal.read.add(view.entry); journal.dirty = true; }
       const { slots, targets } = compose(journal, view);
@@ -238,14 +250,21 @@ async function open(player) {
         else form.button(text);
       }
       const { canceled, cancelationReason, selection } = await form.show(player);
-      if (canceled && cancelationReason === FormCancelationReason.UserBusy && busy++ < 5) { await system.waitTicks(4); continue; }
-      if (canceled) return;
+      if (!current()) return;
+      if (canceled) {
+        if (cancelationReason !== FormCancelationReason.UserBusy || busy++ >= 5) return;
+        await system.waitTicks(4);
+        continue;
+      }
+      busy = 0;
       view = targets[selection] ?? view;
+      journal.last = view;              // si algo falla al pasar, el libro se abre ya en la nueva
+      await system.waitTicks(TURN_TICKS);
     }
   } catch (error) {
     console.warn(`[journal] ${error}`);
   } finally {
-    opened.delete(player.id);
+    if (reading.get(player.id) === mine) reading.delete(player.id);
   }
 }
 

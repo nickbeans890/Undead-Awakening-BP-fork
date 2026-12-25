@@ -15,6 +15,8 @@ Todas las versiones relevantes de Undead Awakening.
 - Dos armas de repeticion que no se fabrican: solo salen en la mansion del noble, una de cada. **Kalthoff**: 8 tiros, 18 de daño, 1,3 s entre disparos. **Lorenzoni**: 6 tiros, 9 de daño, 1 s.
 - Se llenan de una vez (9 s y 6 s): una pepita por tiro y 2 o 1 de polvora. Con menos pepitas se cargan los tiros que alcancen.
 - Tras cada disparo se ve la palanca, en primera y tercera persona. Los tiros que quedan salen sobre la barra al disparar y al sacar el arma.
+- **Atasco**: 15 % en cada disparo, salvo el ultimo. Se libera manteniendo pulsado 5 s, con una animacion distinta por arma. No se pierden tiros.
+- **Rellenar**: agachado y golpeando se meten solo las balas que faltan. Usar el arma o cambiarla lo corta, y las que ya entraron se quedan.
 - Sus balas no aturden al coracero ni al guerrero, para no dejarlos clavados con la cadencia.
 - Modelos y animaciones: `tools/generate-repeaters.py` y `.mjs`; recarga sonora: `tools/generate-repeater-sounds.py` (todo en el RP).
 

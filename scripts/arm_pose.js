@@ -42,8 +42,15 @@ function playHold(player, itemId) {
     pose.set(player.id, anim);
 }
 
+function reloadAnim(itemId) {
+    // Armas de repeticion: desatasco y relleno de N balas
+    const [, gun, state] = /^udaw:(kalthoff|lorenzoni)_(jammed|refill\d)$/.exec(itemId) ?? [];
+    if (gun) return `animation.udaw.${gun}.arm_${state === "jammed" ? "unjam" : state}`;
+    return RELOAD_ANIM[itemId.replace(/_bayonet_[a-z]+/, "")];
+}
+
 export function startReloadPose(player, itemId) {
-    const anim = RELOAD_ANIM[itemId.replace(/_bayonet_[a-z]+/, "")];
+    const anim = reloadAnim(itemId);
     if (!anim) return;
     try {
         player.playAnimation(anim, { blendOutTime: 0.1, stopExpression: "query.any_animation_finished" });

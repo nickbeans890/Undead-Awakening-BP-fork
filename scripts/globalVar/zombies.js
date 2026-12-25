@@ -17,6 +17,7 @@ export const ZOMBIE_IDS = new Set([
     "udaw:zombiecomun",
     "udaw:zombie_cuirassier",
     "udaw:zombie_golem",
+    "udaw:zombie_ravager",
     "udaw:zombie_soldier",
     "udaw:zombierange",
     "udaw:zombieminer",

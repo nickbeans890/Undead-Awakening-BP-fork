@@ -20,6 +20,7 @@ import "./arm_pose.js";
 import "./entities/zombiewarrior.js";
 import "./entities/zombie_cuirassier.js";
 import "./entities/zombie_golem.js";
+import "./entities/zombie_ravager.js";
 import "./weapons.js";
 import "./repeaters.js";
 import "./bayonet.js";

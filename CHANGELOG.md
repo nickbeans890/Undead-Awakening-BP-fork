@@ -4,6 +4,14 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Nuevo enemigo: Ravager zombi (`udaw:zombie_ravager`, `scripts/entities/zombie_ravager.js`)
+- Aparece cuando un no muerto mata a un ravager: el mismo cuerpo se vuelve a levantar. No cuentan la lava, las caidas ni los jugadores. Si tenia nombre, lo conserva.
+- 110 de vida, 11 de daño. Mordisco (del motor), embestida, cornada que lanza al aire, pisoton cuya onda avanza hacia delante (se salta), coz a quien tenga detras y rugido, que aparta y acelera 6 s a los zombis cercanos.
+- La embestida avisa: escarba dos veces. Si choca de frente con un muro queda aturdido 4 s y recibe un 50 % mas de daño. Al recuperarse ruge si alguien se ha quedado cerca. Un escudo tambien puede aturdirlo, como al ravager normal.
+- Rompe hojas y plantas igual que el ravager normal. Suelta silla, cuero y carne podrida.
+- El golem zombi no se lo puede lanzar, y ahora sus golpes especiales tambien cuentan a los ravagers vivos.
+- Pagina en el diario.
+
 ### El veterano, jefe final del Overworld (`scripts/entities/veteran.js`)
 - Espera de rodillas en la azotea de la fortaleza, bajo el vortice. Al vencerlo se llama a `sealVortex()`: el vortice y su resplandor desaparecen para siempre.
 - 900 de vida y **24 ataques, 8 por fase** (cambia al 65 % y al 30 %). Al 10 % lanza la ultima orden: ocho golpes seguidos y despues queda agotado.

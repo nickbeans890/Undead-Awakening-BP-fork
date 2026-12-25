@@ -25,19 +25,19 @@ const DIG_UPS = 3;                  // zombis que puede sacar del suelo en toda 
 const BULLETS = new Set(["udaw:bullet", "udaw:bullet2", "udaw:bullet3", "udaw:bullet_kalthoff", "udaw:bullet_lorenzoni", "udaw:musket_ball", "udaw:pillagerbullet"]);
 const CANNONBALLS = new Set(["udaw:cannonbullet", "udaw:pillagercannonbullet"]);
 // Los pesados no se dejan lanzar
-const TOO_HEAVY = new Set([GOLEM, "udaw:zombie_cuirassier"]);
-const PREY = ["illager", "villager", "irongolem", "snowgolem", "witch", "udaw_squad"];
+const TOO_HEAVY = new Set([GOLEM, "udaw:zombie_ravager", "udaw:zombie_cuirassier"]);
+const PREY = ["illager", "ravager", "villager", "irongolem", "snowgolem", "witch", "udaw_squad"];
 const NOT_PREY = { excludeFamilies: ["zombie", "inanimate"], excludeTypes: ["minecraft:item", "minecraft:xp_orb", "minecraft:arrow"] };
 
 // ───────── Utilidades ─────────
 const golems = new Map();           // id -> estado
-const attempt = (fn) => { try { return fn(); } catch { return undefined; } };
-const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const dirTo = (a, b) => {
+export const attempt = (fn) => { try { return fn(); } catch { return undefined; } };
+export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const dirTo = (a, b) => {
   const x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1;
   return { x: x / l, z: z / l };
 };
-const yawOf = (d) => (Math.atan2(-d.x, d.z) * 180) / Math.PI;
+export const yawOf = (d) => (Math.atan2(-d.x, d.z) * 180) / Math.PI;
 const play = (e, name, blendOutTime = 0.2) => attempt(() => e.playAnimation(ANIM + name, { controller: "udaw_golem", blendOutTime }));
 const sound = (e, id, volume = 1.5, pitch = 1) => attempt(() => e.dimension.playSound(id, e.location, { volume, pitch }));
 const sparks = (dim, at, direction) => attempt(() => {
@@ -54,12 +54,12 @@ function isFoe(e) {
   }
   return PREY.some((family) => e.matches({ families: [family] }));
 }
-const foes = (golem, r, at = golem.location) =>
+export const foes = (golem, r, at = golem.location) =>
   golem.dimension.getEntities({ ...NOT_PREY, location: at, maxDistance: r }).filter((e) => attempt(() => isFoe(e)));
 
-const hurt = (victim, golem, amount) =>
+export const hurt = (victim, golem, amount) =>
   attempt(() => victim.applyDamage(amount, { cause: EntityDamageCause.entityAttack, damagingEntity: golem }));
-const knock = (victim, d, h, v) => attempt(() => victim.applyKnockback({ x: d.x * h, z: d.z * h }, v));
+export const knock = (victim, d, h, v) => attempt(() => victim.applyKnockback({ x: d.x * h, z: d.z * h }, v));
 
 /** Empieza un movimiento. Los pasos programados se anulan solos si algo lo corta. */
 function begin(s, name, ticks) {
@@ -373,7 +373,7 @@ system.run(() => {
 // Vale cualquier no muerto (esqueletos, ahogados, el jinete...), pero no la lava
 // ni las caidas, para no estropear las granjas de hierro.
 const UNDEAD_FAMILIES = ["undead", "udaw_halloween_boss"];
-const isUndead = (e) => !!e && (isZombie(e) || !!attempt(() => UNDEAD_FAMILIES.some((f) => e.matches({ families: [f] }))));
+export const isUndead = (e) => !!e && (isZombie(e) || !!attempt(() => UNDEAD_FAMILIES.some((f) => e.matches({ families: [f] }))));
 try {
   world.afterEvents.entityDie.subscribe((ev) => {
     if (ev.deadEntity.typeId === GOLEM) {

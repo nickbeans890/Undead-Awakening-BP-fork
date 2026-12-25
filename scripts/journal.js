@@ -240,7 +240,6 @@ async function open(player) {
     const journal = journalOf(player);
     let view = journal.last ?? { section: 0, entry: "h_intro" }, busy = 0;
     while (view && current()) {
-      journal.last = view;
       if (view.entry && !journal.read.has(view.entry)) { journal.read.add(view.entry); journal.dirty = true; }
       const { slots, targets } = compose(journal, view);
       const form = new ActionFormData().title("UDAW_JOURNAL");
@@ -257,12 +256,12 @@ async function open(player) {
         continue;
       }
       busy = 0;
-      view = targets[selection] ?? view;
-      journal.last = view;              // si algo falla al pasar, el libro se abre ya en la nueva
+      journal.last = view = targets[selection] ?? view;
       await system.waitTicks(TURN_TICKS);
     }
   } catch (error) {
     console.warn(`[journal] ${error}`);
+    journalOf(player).last = undefined;  // que una pagina rota no deje el libro sin abrir
   } finally {
     if (reading.get(player.id) === mine) reading.delete(player.id);
   }

@@ -24,13 +24,19 @@ function toComponent(value) {
  * Construye el cuerpo de un rawtext con `translate` + `with`.
  * @param {string} key
  * @param {Array<object>} args
- * @returns {{translate: string, with?: Array<object>}}
+ * @returns {{translate: string, with?: string[] | import("@minecraft/server").RawMessage}}
  */
 function translateComponent(key, args) {
     const component = { translate: key };
     // Bedrock acepta "with" vacio, pero omitirlo es mas seguro y compatible
     // con traducciones que no usan placeholders.
-    if (args.length > 0) component.with = args.map(toComponent);
+    // Bedrock solo admite dos formas: una lista de cadenas o un RawMessage. Una
+    // lista de objetos lanza un error y el texto no llega a verse.
+    if (args.length > 0) {
+        component.with = args.some((arg) => arg !== null && typeof arg === "object")
+            ? { rawtext: args.map(toComponent) }
+            : args.map((arg) => String(arg ?? ""));
+    }
     return component;
 }
 
@@ -40,7 +46,7 @@ function translateComponent(key, args) {
  *
  * @param {string} key Clave de traduccion (p.ej. "udaw.raid.wave.normal")
  * @param {...(string|number|object)} args Valores para %1$s, %2$s...
- * @returns {{ rawtext: Array<object> }}
+ * @returns {import("@minecraft/server").RawMessage}
  */
 export function t(key, ...args) {
     return {
@@ -54,7 +60,7 @@ export function t(key, ...args) {
  *
  * @param {string} key
  * @param {...(string|number|object)} args
- * @returns {{ translate: string, with?: Array<object> }}
+ * @returns {{ translate: string, with?: string[] | import("@minecraft/server").RawMessage }}
  */
 export function tr(key, ...args) {
     return translateComponent(key, args);
@@ -64,7 +70,7 @@ export function tr(key, ...args) {
  * Construye un rawtext combinando varios fragmentos (textos y traducciones).
  *
  * @param {...(string|object)} parts
- * @returns {{ rawtext: Array<object> }}
+ * @returns {import("@minecraft/server").RawMessage}
  */
 export function raw(...parts) {
     return {

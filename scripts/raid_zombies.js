@@ -120,17 +120,19 @@ try {
                         try {
                             const source = origin?.initiator ?? origin.sourceEntity;
                             if (!source || source.typeId !== "minecraft:player") {
-                                return {
-                                    status: MC.CustomCommandStatus.Failure,
-                                    message: t("udaw.command.cavalry.only_player"),
-                                };
+                                system.run(() => {
+                                    try { source?.sendMessage?.(t("udaw.command.cavalry.only_player")); } catch {}
+                                });
+                                return { status: MC.CustomCommandStatus.Failure };
                             }
                             const amount = Math.max(1, Math.min(Number(count) || 1, 20));
-                            system.run(() => spawnCavalryTest(source, amount));
-                            return {
-                                status: MC.CustomCommandStatus.Success,
-                                message: t("udaw.command.cavalry.invoking", amount),
-                            };
+                            // La respuesta de un comando solo admite texto plano: el
+                            // aviso traducido se envia aparte.
+                            system.run(() => {
+                                try { source.sendMessage(t("udaw.command.cavalry.invoking", amount)); } catch {}
+                                spawnCavalryTest(source, amount);
+                            });
+                            return { status: MC.CustomCommandStatus.Success };
                         } catch {
                             return { status: MC.CustomCommandStatus.Failure };
                         }

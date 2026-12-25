@@ -101,6 +101,16 @@ let failed = false;
 try {
     await import(pathToFileURL(join(SIM_ROOT, "scripts", "main.js")).href);
     console.log("  RESULTADO: OK - el bundle se carga entero");
+
+    // "with" solo puede ser string[] o un RawMessage: con otra cosa Bedrock lanza un
+    // error y el mensaje (o la pagina del diario) no sale.
+    const { t } = await import(pathToFileURL(join(SIM_ROOT, "scripts", "i18n.js")).href);
+    const validWith = (w) => (Array.isArray(w) ? w.every((v) => typeof v === "string") : Array.isArray(w?.rawtext));
+    for (const args of [[3], ["a", 3], [t("x")], [{ translate: "x" }, 3]]) {
+        const { with: args_ } = t("clave", ...args).rawtext[0];
+        if (!validWith(args_)) throw new Error(`t() genera un "with" que Bedrock rechaza: ${JSON.stringify(args_)}`);
+    }
+    console.log("  RESULTADO: OK - los textos con valores tienen un formato valido");
 } catch (error) {
     failed = true;
     console.log(`  RESULTADO: FALLIDO - ${error && error.message ? error.message : error}`);

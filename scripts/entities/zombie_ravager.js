@@ -243,6 +243,17 @@ function register(ravager) {
   return s;
 }
 
+/** Se levanta de donde cayo. Tambien es su entrada en las oleadas. */
+export function ravagerEntrance(ravager) {
+  const s = register(ravager);
+  if (!s) return;
+  const { dimension, location } = ravager, move = begin(s, "awaken", 70);
+  attempt(() => dimension.spawnParticle("udaw:veteran_souls", { x: location.x, y: location.y + 0.3, z: location.z }));
+  sound(ravager, "mob.ravager.ambient", 1.6, 0.5);
+  move.after(28, () => { sound(ravager, "mob.ravager.step", 2, 0.6); impactDust(dimension, ravager.location); });
+  move.after(56, () => sound(ravager, "mob.ravager.celebrate", 2, 0.6));
+}
+
 system.runInterval(() => {
   for (const [id, s] of ravagers) {
     if (!s.ravager.isValid) { ravagers.delete(id); continue; }
@@ -289,11 +300,7 @@ listen("entityDie", world.afterEvents.entityDie, (ev) => {
       const ravager = dimension.spawnEntity(RAVAGER, location);
       look(ravager, y);
       if (nameTag) ravager.nameTag = nameTag;
-      const move = begin(register(ravager), "awaken", 70);
-      dimension.spawnParticle("udaw:veteran_souls", { x: location.x, y: location.y + 0.3, z: location.z });
-      sound(ravager, "mob.ravager.ambient", 1.6, 0.5);
-      move.after(28, () => { sound(ravager, "mob.ravager.step", 2, 0.6); impactDust(dimension, location); });
-      move.after(56, () => sound(ravager, "mob.ravager.celebrate", 2, 0.6));
+      ravagerEntrance(ravager);
     }), 20);
   });
 });

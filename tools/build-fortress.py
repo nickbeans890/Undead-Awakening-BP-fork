@@ -26,6 +26,7 @@ VX, VZ = 0, -31                                         # vortice
 
 f = manor.Piece((-56, -1, -61), (56, 58, 63))
 AIR = "air"
+SOFT = {AIR, "red_carpet", "brown_carpet", "gray_carpet", "green_carpet", "web", "torch", "wheat", "carrots", "potatoes", "frame", "wall_banner", *(f"light_block_{i}" for i in range(16))}      # se puede estar encima o atravesarlo
 SOLID_AIR = set()                                       # huecos abiertos a proposito
 
 def put(x, y, z, n, **s): f.put(x, y, z, n, **s)
@@ -50,6 +51,41 @@ def bed(x, y, z):                                       # la cabecera hacia -z
     for dz, head in ((0, True), (1, False)):
         put(x, y, z + dz, "bed", direction=2, head_piece_bit=head, occupied_bit=False)
         f.tiles[x, y, z + dz] = {"id": (S_, "Bed"), "color": (B_, 14 if x % 2 else 7)}
+
+def cardinal(x, y, z, n, facing): put(x, y, z, n, **{"minecraft:cardinal_direction": manor.DIR[facing]}, **({"powered_bit": False} if n == "lectern" else {}))
+def candles(x, y, z, n=3, kind="candle"): put(x, y, z, kind, candles=n - 1, lit=True)
+def torch(x, y, z, side="top"): put(x, y, z, "torch", torch_facing_direction=side)       # side: donde se apoya
+def cauldron(x, y, z, level=6): put(x, y, z, "cauldron", cauldron_liquid="water", fill_level=level)
+def frame(x, y, z, facing, item):                       # facing: 2 norte, 3 sur, 4 oeste, 5 este
+    put(x, y, z, "frame", facing_direction=facing, item_frame_map_bit=False, item_frame_photo_bit=False)
+    f.tiles[x, y, z] = {"id": (S_, "ItemFrame"), "ItemDropChance": (manor.F_, 1.0), "ItemRotation": (manor.F_, 0.0),
+                        "Item": (C_, {"Name": (S_, item), "Count": (B_, 1), "Damage": (2, 0), "WasPickedUp": (B_, 0)})}
+def rug(x0, x1, y, z0, z1, *colours):                   # solo donde no hay nada
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            edge = x in (x0, x1) or z in (z0, z1)
+            if (x, y, z) not in f.cells: put(x, y, z, f"{colours[0] if edge else colours[-1]}_carpet")
+def table(x0, x1, y, z0, z1):
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1): slab(x, y, z, "dark_oak_slab", True)
+def crates(x, y, z, *heights):                          # pilas de barriles hacia +z
+    for i, h in enumerate(heights):
+        for k in range(h): barrel(x, y + k, z + i)
+def brazier(x, y, z):
+    put(x, y, z, "polished_deepslate"); put(x, y + 1, z, "campfire", extinguished=False, **{"minecraft:cardinal_direction": "south"})
+def chandelier(x, top, z, drop=2):
+    for y in range(top - drop, top + 1): put(x, y, z, "dark_oak_fence")
+    for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        put(x + a, top - drop, z + b, "dark_oak_fence"); lantern(x + a, top - drop - 1, z + b, True)
+def partition(ax, at, i0, i1, y0, y1, doors=()):
+    """Tabique de madera entre habitaciones. ax: el eje por el que corre; doors: donde empieza cada paso, de 2 x 3."""
+    gaps = {d + k for d in doors for k in (0, 1)}
+    for i in range(i0, i1 + 1):
+        for y in range(y0, y1 + 1):
+            if i in gaps and y < y0 + 3: continue
+            c = (i, y, at) if ax == "x" else (at, y, i)
+            if y == y0 + 3 or (i - i0) % 4 == 0 and i not in gaps: put(*c, "dark_oak_log", pillar_axis=ax if y == y0 + 3 else "y")
+            else: put(*c, "spruce_planks")
 
 def wall(x, y, z):
     a = r()
@@ -219,6 +255,72 @@ for x, z in ((-6, 5), (6, 5), (-6, 45), (6, 45), (-6, 18), (6, 18), (-6, 32), (6
     if get(x, 0, z) != AIR: continue
     put(x, 0, z, "dark_oak_fence"); put(x, 1, z, "dark_oak_fence"); lantern(x, 2, z)
 
+# ───────── Patios ─────────
+def free(x0, x1, z0, z1, y=0): return [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1) if get(x, y, z) != AIR]
+def pen(x0, x1, z0, z1, gate):
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if (x in (x0, x1) or z in (z0, z1)) and (x, z) not in gate and get(x, 0, z) == AIR: put(x, 0, z, "dark_oak_fence")
+def cart(x, z, cargo):                                  # tres de ancho con las ruedas y cuatro de largo
+    for b in range(4): slab(x, 0, z + b, "spruce_slab", True); slab(x + 1, 0, z + b, "spruce_slab", True)
+    for a in (-1, 2):
+        for b in (0, 3): put(x + a, 0, z + b, "grindstone", attachment="standing", direction=1)
+    put(x, 0, z + 4, "dark_oak_fence"); put(x + 1, 0, z + 4, "dark_oak_fence")
+    for i, h in enumerate(cargo):
+        for k in range(h): (hay if (i + k) % 3 == 0 else barrel)(x + i % 2, 1 + k, z + i // 2)
+# Huerto
+pen(-41, -30, -46, -33, {(-34, -33), (-35, -33)})
+for x in range(-40, -30):
+    for z in range(-45, -33):
+        if x == -36: put(x, -1, z, "water", liquid_depth=0); continue
+        put(x, -1, z, "farmland", moisturized_amount=7)
+        if r() < .08: continue
+        row = (z + 45) // 3
+        if row == 3: put(x, 0, z, "pumpkin", **{"minecraft:cardinal_direction": "south"}) if (x + z) % 3 == 0 else None
+        else: put(x, 0, z, ("wheat", "carrots", "potatoes")[row], growth=7 if r() < .7 else 4)
+for z in (-42, -36): slab(-36, 0, z, "spruce_slab")
+put(-31, 0, -31, "composter", composter_fill_level=7); hay(-32, 0, -31); hay(-31, 0, -30)
+# Pozo
+fill(-37, -35, 0, 0, -26, -24, "mossy_cobblestone"); put(-36, 0, -25, "water", liquid_depth=0)
+for a in (-1, 1):
+    for b in (-1, 1): put(-36 + a, 1, -25 + b, "dark_oak_fence"); put(-36 + a, 2, -25 + b, "dark_oak_fence")
+for a in range(-1, 2):
+    for b in range(-1, 2): slab(-36 + a, 3, -25 + b, "spruce_slab")
+lantern(-36, 2, -25, True); cauldron(-34, 0, -24, 5)
+# Lena
+for y, xs in ((0, range(-41, -37)), (1, range(-40, -38))):
+    for x in xs:
+        for z in range(-21, -14): log(x, y, z, "z")
+fill(-33, -32, 0, 1, -21, -17, "spruce_planks"); fill(-31, -31, 0, 0, -21, -18, "spruce_planks"); put(-36, 0, -18, "stripped_dark_oak_log", pillar_axis="y"); crates(-31, 0, -14, 2, 1)
+# Herreria
+for x in range(31, 42):
+    for z in range(-45, -35): put(x, -1, z, "cobblestone" if r() < .55 else "gravel")
+for x in (31, 36, 41):
+    for z in (-45, -36):
+        for y in range(4): log(x, y, z)
+for x in range(30, 43):
+    for z in range(-46, -34):
+        if (x, 4, z) not in f.cells: put(x, 4, z, "dark_oak_planks" if (x + z) % 5 else "spruce_planks")
+fill(39, 41, 0, 3, -43, -39, "brick_block"); clear(39, 40, 1, 2, -42, -40)
+for z in (-42, -41, -40): put(40, 1, z, "campfire", extinguished=False, **{"minecraft:cardinal_direction": "west"})
+fill(41, 41, 4, 8, -42, -40, "brick_block")
+cardinal(39, 0, -38, "blast_furnace", "w"); cardinal(39, 0, -44, "blast_furnace", "w"); cauldron(37, 0, -44, 6); put(36, 0, -41, "anvil", **{"minecraft:cardinal_direction": "west"}); put(36, 0, -39, "smithing_table")
+put(33, 0, -44, "grindstone", attachment="standing", direction=0); crates(32, 0, -44, 2, 1, 1); put(34, 0, -37, "coal_block"); put(33, 0, -37, "coal_block"); put(33, 1, -37, "coal_block"); put(32, 0, -37, "raw_iron_block"); chest(32, 0, -39, "e", "fortress_armory")
+for x in (34, 38): lantern(x, 3, -40, True)
+# Tumbas abiertas: los que enterraron aqui ya no estan
+for x in (32, 36, 40):
+    for z in (-26, -20):
+        if x == 36 and z == -26: z = -25
+        put(x, 0, z - 1, "mossy_cobblestone"); slab(x, 1, z - 1, "cobblestone_slab")
+        for b in range(3): put(x, -1, z + b, AIR); put(x + 1, 0, z + b, "coarse_dirt") if b < 2 or r() < .5 else None
+# Carros junto a la puerta y entre las murallas
+cart(-13, 44, (2, 1, 2, 2, 1, 1)); cart(12, 44, (1, 2, 2, 1, 2)); cart(-18, 1, (1, 1, 2, 1)); cart(35, 1, (2, 2, 1, 1, 2)); cart(33, -11, (1, 2, 1))
+for x, z, hs in ((-22, 1, (2, 1, 2)), (20, 2, (1, 2)), (21, 2, (2, 1)), (-34, 2, (2, 2, 1)), (14, 2, (1, 1)), (-40, 44, (3, 2, 1)), (40, 43, (1, 2, 2)), (-32, 46, (2, 1)), (33, 46, (1, 2)), (-19, 46, (1, 1)), (21, 46, (2,))):
+    if not free(x, x, z, z + len(hs) - 1): crates(x, 0, z, *hs)
+for x, z in ((-30, 46), (31, 46), (10, 3), (-11, 3), (-25, 46), (-36, 46)):
+    if get(x, 0, z) == AIR: hay(x, 0, z)
+for x in (-5, 5): brazier(x, 0, 47); brazier(x, 0, -1)
+
 # ───────── Segunda muralla ─────────
 curtain(-28, 28, -7, -4, H2, "x", -4); curtain(-28, -25, -D + 4, -4, H2, "z", -28); curtain(25, 28, -D + 4, -4, H2, "z", 28)
 for s in (-1, 1):
@@ -232,6 +334,25 @@ for x in range(-3, 4):
     for y in (5, 6):
         if abs(x) < 3 or y == 5: put(x, y, -5, "iron_bars")
 for x in (-2, 0, 2): banner(x, 12, -3)
+
+for s in (-1, 1):                                       # entre la segunda muralla y el castillo
+    for z, hs in ((-41, (2, 1)), (-35, (1, 2, 2)), (-29, (1,))): crates(s * 20, 0, z, *hs)
+    hay(s * 20, 0, -31); hay(s * 20, 1, -31); hay(s * 20, 0, -30); put(s * 20, 0, -43, "composter", composter_fill_level=0)
+    brazier(s * 5, 0, -12); hay(s * 11, 0, -10); hay(s * 12, 0, -10); hay(s * 11, 1, -10); crates(s * 13, 0, -11, 1, 2)
+# Los cuartos de las torres, con sus provisiones
+for s in (-1, 1):
+    for z in (-D + 1, 0, D - 1):
+        x = s * (W + 2); barrel(x, H, z - 2); barrel(x, H, z - 1); barrel(x, H + 1, z - 1); put(x, H, z, "crafting_table"); hay(x, H, z + 1); candles(x, H + 1, z, 2)
+        hay(s * (W + 2), 16, z - 2); barrel(s * (W + 2), 16, z - 1)
+    barrel(s * 30, H2, -6); barrel(s * 30, H2, -5); barrel(s * 30, H2 + 1, -5); hay(s * 30, H2, -4)
+    for y in (H, 14): barrel(s * 11, y, D - 3); barrel(s * 11, y, D - 2); hay(s * 11, y, D - 1); barrel(s * 11, y + 1, D - 2)
+# Antorchas por dentro de las murallas y en las estacas
+for i in range(-40, 41, 8):
+    for x, z, side in ((i, D - 4, "south"), (i, -D + 4, "north"), (W - 4, i, "east"), (-W + 4, i, "west")):
+        a, b = {"south": (0, 1), "north": (0, -1), "east": (1, 0), "west": (-1, 0)}[side]
+        if get(x, 4, z) == AIR and get(x + a, 4, z + b) in ("stone_bricks", "cobblestone", "cracked_stone_bricks", "mossy_stone_bricks"): torch(x, 4, z, side)
+for (x, y, z), (n, _) in [c for c in f.cells.items() if c[1][0] == "stripped_dark_oak_log" and (abs(c[0][0]) == W + 8 or c[0][2] == D + 7)]:
+    if (x + z) % 8 == 0 and get(x, y + 1, z) == AIR: torch(x, y + 1, z)
 
 # ───────── Castillo ─────────
 TOP = FLOORS[-1]
@@ -348,14 +469,73 @@ for s in (-1, 1):
     for z in range(-38, -24, 2): stair(s * 4, 0, z, "w" if s > 0 else "e"); stair(s * 6, 0, z, "e" if s > 0 else "w")
     for z in (-36, -31, -26): lantern(s * 5, 1, z)
 chest(3, 1, -44, "s", "fortress_hall"); chest(-3, 1, -44, "s", "fortress_hall")
-for x in (13, 14, 15):
-    for z in (-40, -39, -17, -18): barrel(x, 0, z)
+for z in (-37, -34, -29, -24):                          # la mesa, puesta
+    for s in (-1, 1): candles(s * 5, 1, z, 1 + (z % 3))
+for z in (-20, -28, -36): chandelier(0, 8, z)
+for s in (-1, 1):
+    partition("z", s * 11, -46, -24, 0, 8, (-41, -29)); partition("x", -35, *sorted((s * 12, s * 16)), 0, 8); clear(s * 12, s * 12, 0, 2, -35, -35)
+    partition("x", -24, *sorted((s * 12, s * 16)), 0, 8)
+    for z in (-38, -32, -26): banner(s * 10, 6, z, 4 if s > 0 else 5)
+    for z in (-43, -39, -31, -27): lantern(s * 14, 7, z, True); put(s * 14, 8, z, "dark_oak_fence")
+    brazier(s * 4, 0, -46)
+# Oeste: la armeria y el cuerpo de guardia
+for i, item in enumerate(("udaw:iron_sable", "minecraft:crossbow", "udaw:halberd", "minecraft:iron_axe", "udaw:iron_sable")): frame(-16, 2, -45 + i * 2, 5, item)
+crates(-16, 0, -46, 1, 1, 0, 1); crates(-15, 0, -46, 2)
+put(-13, 0, -46, "smithing_table"); put(-12, 0, -46, "anvil", **{"minecraft:cardinal_direction": "north"}); put(-16, 0, -38, "grindstone", attachment="standing", direction=1)
+crates(-16, 0, -37, 2, 1); put(-15, 0, -36, "fletching_table"); hay(-13, 0, -36); put(-13, 1, -36, "target")
+table(-14, -13, 0, -32, -30); candles(-14, 1, -31, 3); barrel(-13, 1, -32)
+for z in (-32, -30): stair(-15, 0, z, "w"); stair(-12, 0, z, "e")
+bed(-16, 0, -27); bed(-14, 0, -26); crates(-15, 0, -27, 1); crates(-16, 0, -34, 2, 2); frame(-12, 2, -25, 2, "minecraft:shield"); rug(-15, -12, 0, -33, -28, "gray", "red")
+# Este: la despensa y la cocina
+crates(16, 0, -46, 3, 3, 2, 3, 3, 1, 2, 3, 2); crates(15, 0, -46, 2, 1, 0, 0, 1)
+for z, n in ((-37, "melon_block"), (-36, "melon_block")): put(14, 0, z, n)
+for x, z in ((12, -46), (13, -46), (15, -37)): cardinal(x, 0, z, "pumpkin", "s")
+hay(13, 0, -36); hay(14, 0, -46); hay(14, 1, -46); put(12, 0, -44, "composter", composter_fill_level=5)
+table(13, 13, 0, -32, -28); candles(13, 1, -30, 2); put(13, 1, -32, "cake", bite_counter=2); put(13, 1, -28, "decorated_pot", direction=0)
+cardinal(16, 0, -33, "smoker", "w"); cardinal(16, 0, -34, "furnace", "w"); cauldron(15, 0, -34, 5); put(16, 0, -26, "crafting_table"); cauldron(16, 0, -25, 3); crates(15, 0, -26, 0, 2); crates(14, 0, -25, 1)
+# La entrada
+for z in (-17, -18): barrel(16, 0, z); barrel(15, 0, z)
+barrel(16, 1, -17); put(16, 0, -20, "cartography_table"); table(16, 16, 0, -22, -21); candles(16, 1, -22, 3); stair(15, 0, -21, "w")
+for x in (-13, -12): barrel(x, 0, -23)
+barrel(-13, 1, -23); hay(-14, 0, -23)
+for x in (-10, 10): brazier(x, 0, -17)
 fill(15, 16, 0, 8, -31, -27, "deepslate_bricks"); clear(15, 15, 0, 2, -30, -28)
 for z in (-30, -29, -28): put(16, 0, z, "deepslate_bricks"); put(15, 0, z, "campfire", extinguished=False, **{"minecraft:cardinal_direction": "west"})
 # Primera planta: los dormitorios
 for x in (-13, -10, -7, 7, 10, 13):
-    for z in (-45, -38, -31): bed(x, 10, z); barrel(x + 1, 10, z)
-for x, z, d in ((-15, -40, "e"), (4, -45, "s"), (15, -24, "w")): chest(x, 10, z, d, "fortress_barracks")
+    for z in (-46, -39, -32):
+        if x > 5 and z == -46: continue                 # el cuarto del oficial
+        bed(x, 10, z); barrel(x + 1, 10, z)
+        if (x + z) % 3 == 0: candles(x + 1, 11, z, 1)
+for s in (-1, 1):
+    partition("z", s * 4, -46, -26, 10, 17, (-43, -37, -30))
+    for z in (-40, -33, -26): partition("x", z, *sorted((s * 5, s * 16)), 10, 17)
+    for i, z in enumerate((-41, -34, -27)):             # armario, mesa y alfombra
+        if s > 0 and i == 0: continue
+        for y in (10, 11):
+            for x in (s * 15, s * 14): put(x, y, z, "bookshelf" if y == 11 and x == s * 14 and i == 1 else "stripped_dark_oak_log", pillar_axis="y") if not (y == 11 and x == s * 14 and i == 1) else put(x, y, z, "bookshelf")
+        slab(s * 11, 10, z, "dark_oak_slab", True); candles(s * 11, 11, z, 3); stair(s * 10, 10, z, "w" if s > 0 else "e")
+        crates(s * 16, 10, z - 1, 1); rug(*sorted((s * 7, s * 13)), 10, z - 3, z - 2, ("gray", "red", "brown")[i])
+for x, z, d in ((-15, -39, "e"), (0, -46, "s"), (14, -25, "s")): chest(x, 10, z, d, "fortress_barracks")
+rug(-1, 1, 10, -45, -27, "red")
+for z in (-45, -39, -33, -27):
+    for s in (-1, 1): put(s * 3, 14, z, "dark_oak_fence"); lantern(s * 3, 13, z, True)
+# El cuarto del oficial
+bed(14, 10, -46); bed(15, 10, -46); barrel(13, 10, -46); candles(13, 11, -46, 3); barrel(16, 10, -46)
+table(8, 10, 10, -46, -46); candles(8, 11, -46, 2); put(10, 11, -46, "decorated_pot", direction=0); stair(9, 10, -45, "s")
+for y in (10, 11, 12): put(6, y, -46, "bookshelf"); put(16, y, -42, "bookshelf"); put(16, y, -41, "bookshelf")
+cardinal(12, 10, -41, "lectern", "s"); frame(10, 13, -41, 2, "udaw:iron_sable"); banner(12, 14, -46, 3); rug(7, 14, 10, -44, -42, "red", "gray")
+# La sala comun, con su chimenea
+fill(15, 16, 10, 17, -24, -20, "deepslate_bricks"); clear(15, 15, 10, 12, -23, -21)
+for z in (-23, -22, -21): put(15, 10, z, "campfire", extinguished=False, **{"minecraft:cardinal_direction": "west"})
+for s in (-1, 1):
+    table(s * 9, s * 9, 10, -23, -21); candles(s * 9, 11, -22, 3); barrel(s * 9, 11, -23)
+    for z in (-23, -21): stair(s * 9 - 1, 10, z, "w"); stair(s * 9 + 1, 10, z, "e")
+for x in range(7, 14): put(x, 10, -17, "barrel", facing_direction=2, open_bit=False)
+for x in (7, 8, 10, 11, 13): put(x, 11, -17, "barrel", facing_direction=2, open_bit=False)
+candles(9, 11, -17, 2); put(12, 11, -17, "decorated_pot", direction=0)
+for x in (-9, -7, 4): crates(x, 10, -16, 1)
+barrel(-8, 10, -16); barrel(-8, 11, -16); chandelier(0, 17, -22, 1)
 for x in (-9, 0, 9):
     for z in (-41, -34, -27, -20): lantern(x, 17, z, True)
 for x in range(-3, 4):
@@ -364,6 +544,7 @@ for z in range(-24, -20): slab(0, 10, z, "dark_oak_slab", True)
 for z in (-24, -21): stair(-1, 10, z, "w"); stair(1, 10, z, "e")
 # Segunda planta: la sala de mapas y la biblioteca
 for x in (-16, -15, 15, 16):
+    if x > 0: continue
     for z in range(-38, -23):
         if z % 5 == 0: continue
         for y in range(19, 23): put(x, y, z, "bookshelf")
@@ -374,8 +555,42 @@ for x in range(-3, 4):
 lantern(-4, 20, -29); lantern(4, 20, -33)
 for x in (-3, 0, 3): stair(x, 19, -34, "n"); stair(x, 19, -27, "s")
 put(8, 19, -45, "anvil", **{"minecraft:cardinal_direction": "north"}); chest(6, 19, -45, "s", "fortress_armory"); chest(-12, 19, -45, "s", "fortress_armory")
+# Biblioteca
+for z in (-36, -33, -28, -25):
+    for x in (-12, -11, -10):
+        for y in (19, 20, 21): put(x, y, z, "bookshelf")
+    candles(-11, 22, z, 2)
+for z, d in ((-34, "s"), (-27, "n")): cardinal(-8, 19, z, "lectern", d)
+stair(-14, 19, -30, "w"); table(-13, -13, 19, -31, -30); candles(-13, 20, -31, 3); rug(-13, -8, 19, -32, -29, "gray", "red")
+# El cuarto del comandante
+partition("x", -39, -16, -7, 19, 26); partition("z", -6, -46, -39, 19, 26, (-43,))
+bed(-15, 19, -46); bed(-14, 19, -46); barrel(-13, 19, -46); candles(-13, 20, -46, 3)
+table(-10, -8, 19, -46, -46); candles(-10, 20, -46, 2); cardinal(-8, 19, -44, "lectern", "e"); stair(-9, 19, -45, "s")
+for y in range(19, 22):
+    for x in (-16, -15, -14): put(x, y, -40, "bookshelf")
+frame(-11, 21, -40, 2, "udaw:iron_sable"); frame(-9, 21, -40, 2, "udaw:halberd"); banner(-11, 23, -46, 3); rug(-15, -8, 19, -44, -42, "red", "gray"); lantern(-11, 26, -43, True)
+# Taller y polvorin
+for i, n in enumerate(("cartography_table", "fletching_table", "smithing_table", "crafting_table")): put(16, 19, -39 + i, n)
+put(16, 19, -35, "loom", direction=1)
+for i, item in enumerate(("minecraft:crossbow", "udaw:iron_sable", "minecraft:shield", "udaw:halberd", "minecraft:crossbow")): frame(16, 21, -39 + i * 2, 4, item)
+crates(16, 19, -33, 3, 3, 2, 3, 3, 1, 2, 3); crates(15, 19, -33, 2, 1, 0, 0, 2, 0, 1); crates(12, 19, -29, 1, 2)
+table(11, 12, 19, -37, -34); candles(12, 20, -36, 3); frame(16, 23, -30, 4, "minecraft:iron_sword"); stair(13, 19, -35, "e")
+partition("z", 10, -41, -24, 19, 26, (-39, -30)); partition("x", -41, 11, 16, 19, 26); partition("x", -24, 11, 16, 19, 26)
+for z in (-37, -28): lantern(13, 25, z, True); put(13, 26, z, "dark_oak_fence")
+for s in (-1, 1):                                       # mesas largas, donde se reparten las ordenes
+    table(*sorted((s * 5, s * 8)), 19, -21, -21); candles(s * 6, 20, -21, 3)
+    for x in (5, 7, 8): stair(s * x, 19, -20, "s"); stair(s * x, 19, -22, "n")
+    banner(s * 3, 23, -46, 3)
+table(-3, 3, 19, -46, -46); candles(-2, 20, -46, 3); candles(2, 20, -46, 1); put(0, 20, -46, "decorated_pot", direction=0); crates(-5, 19, -46, 2, 1); crates(12, 19, -46, 1); crates(11, 19, -46, 2)
+rug(-6, 6, 19, -35, -26, "gray", "green")
+# Los canones que miran al patio
+for x in (-12, -4, 4, 12):
+    crates(x + 1, 19, -17, 1); put(x, 19, -17, "polished_blackstone_bricks"); put(x, 20, -17, "candle", candles=1, lit=True)
+for x in (-9, 9): crates(x, 19, -16, 2); crates(x + 1, 19, -16, 1)
+hay(-14, 19, -23); hay(14, 19, -22); hay(14, 20, -22)
 for x in (-8, 0, 8):
     for z in (-41, -36, -26, -20): lantern(x, 26, z, True)
+chandelier(0, 26, -31, 2)
 for x in (-7, 7): banner(x, 23, KZ1 - 1, 2)
 # Tercera planta: donde se les fue de las manos
 for a in range(240):
@@ -393,6 +608,27 @@ fill(-16, -12, 32, 32, -41, -18, "deepslate_bricks")
 for x in range(8, 14): put(x, 28, -17, "bookshelf"); put(x, 29, -17, "bookshelf")
 chest(12, 28, -31, "w", "fortress_treasure"); lantern(12, 28, -30); lantern(12, 28, -32)
 for x, z in ((-8, -20), (8, -20), (8, -41), (-8, -43), (13, -25)): lantern(x, 36, z, True)
+# El laboratorio, frente a las celdas
+for z in range(-29, -19): slab(16, 28, z, "dark_oak_slab", True)
+for z, n in ((-29, 3), (-25, 2), (-21, 3)): candles(16, 29, z, n)
+for z in (-28, -23): put(16, 29, z, "brewing_stand", brewing_stand_slot_a_bit=True, brewing_stand_slot_b_bit=z == -28, brewing_stand_slot_c_bit=True)
+for z in (-26, -22): put(16, 29, z, "decorated_pot", direction=1)
+cauldron(16, 28, -19, 4); cauldron(16, 28, -31, 6)
+for z in range(-41, -33):
+    if z % 4: [put(16, y, z, "bookshelf") for y in range(28, 31 + (z % 3 == 0))]
+put(12, 28, -36, "enchanting_table")
+for a, b in ((-2, -1), (-2, 1), (2, -1), (2, 1), (-1, -2), (1, -2)): put(12 + a, 28, -36 + b, "bookshelf")
+for x, z, d in ((9, -24, "w"), (9, -40, "w"), (-9, -40, "e")): cardinal(x, 28, z, "lectern", d)
+for i in range(10):                                     # velas en el circulo del ritual
+    t = (i + .5) / 10 * math.tau; candles(round(VX + math.cos(t) * 5), 28, round(VZ + math.sin(t) * 5), 1 + i % 3)
+for x, z, h in ((-7, -45, 3), (-6, -46, 2), (-14, -45, 2), (6, -46, 3), (7, -45, 1), (-6, -17, 2), (-7, -17, 3), (-5, -16, 1)):      # la magia, que sale por el suelo
+    for y in range(28, 28 + h): put(x, y, z, "crying_obsidian" if (x + y) % 2 else "polished_blackstone_bricks")
+crates(-10, 28, -46, 1, 1); crates(-12, 28, -46, 2, 1); crates(10, 28, -46, 2, 1); hay(12, 28, -46)
+for x, z in ((-16, -44), (3, -46), (-9, -17), (15, -17)): put(x, 28, z, "web")
+for z0, n in ((-41, "cauldron"), (-35, "barrel"), (-29, "cauldron"), (-23, "barrel")):
+    if n == "barrel": barrel(-13, 28, z0 + 5)
+    else: cauldron(-13, 28, z0 + 5, 1)
+    put(-16, 31, z0 + 5, "web")
 # Azotea
 for a in range(6):                                      # seis pilares doblados hacia el vortice
     t = a * math.pi / 3 + .5
@@ -406,6 +642,61 @@ for a in range(240):
 
 for x, z in ((0, -31), (-9, -24), (9, -24), (-9, -38), (9, -38)): put(x, TOP + 4, z, "light_block_12")   # la luz del vortice
 
+# ───────── Luz ─────────
+# Los zombis aparecen con luz de 8 o menos. Donde no llegan las lamparas se ponen bloques de luz, que no se ven.
+ENOUGH, FILLER = 9, 13
+GLOW = {"lantern": 15, "glowstone": 15, "campfire": 15, "torch": 14, "crying_obsidian": 10}
+SEE_THROUGH = {"iron_bars", "glass_pane", "dark_oak_fence", "ladder", "chest", "bed", "campfire", "lantern", "anvil", "grindstone", "lectern", "brewing_stand", "enchanting_table",
+               "candle", "decorated_pot", "cauldron", "cake", "web", "torch", "wheat", "carrots", "potatoes", "frame", "wall_banner", "water", "composter", "light_block_12", "light_block_13", AIR}
+AREA = (-56, 56, -61, 63, 60)
+def opaque(c):
+    if c[1] < 0 and c not in f.cells: return True
+    n = get(*c); return n not in SEE_THROUGH and not n.endswith("_carpet")
+def shine(light, sources):
+    """Reparte la luz desde `sources` [(casilla, nivel)] sobre lo que ya hay en `light`."""
+    levels = [[] for _ in range(16)]
+    for c, v in sources: levels[v].append(c)
+    for v in range(15, 0, -1):
+        for c in levels[v]:
+            if light.get(c, 0) >= v: continue
+            light[c] = v
+            if v == 1: continue
+            x, y, z = c
+            for d in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+                if light.get(d, 0) < v - 1 and AREA[0] <= d[0] <= AREA[1] and AREA[2] <= d[2] <= AREA[3] and -2 <= d[1] <= AREA[4] and not opaque(d): levels[v - 1].append(d)
+def glow(c, n, s): return 3 * (s["candles"] + 1) if n == "candle" else int(n[12:]) if n.startswith("light_block_") else GLOW.get(n, 0)
+def grounds():
+    """Donde cabe un zombi de pie."""
+    spots = {(x, 0, z) for x in range(AREA[0], AREA[1] + 1) for z in range(AREA[2], AREA[3] + 1)} | {(x, y + 1, z) for x, y, z in f.cells}
+    bare = lambda c: not opaque(c) and get(*c) in SOFT
+    return {(x, y, z) for x, y, z in spots if opaque((x, y - 1, z)) and get(x, y - 1, z) != "farmland" and bare((x, y, z)) and bare((x, y + 1, z))}
+def light_up():
+    light = {}
+    shine(light, [(c, g) for c, (n, s) in f.cells.items() if (g := glow(c, n, dict(s)))])
+    spots = grounds(); dark = {c for c in spots if light.get(c, 0) < ENOUGH}
+    before, added = len(dark), 0
+    while dark:
+        x, y, z = min(dark)
+        best = None
+        for a in range(0, 5):                           # el sitio que mas rincones oscuros alcanza
+            for b in range(-4, 5):
+                for h in (2, 1, 0):
+                    c = (x + a, y + h, z + b)
+                    if a + abs(b) + h > FILLER - ENOUGH or get(*c) != AIR or opaque(c): continue
+                    if not -61 <= c[2] <= 63 or not -56 <= c[0] <= 56: continue
+                    score = sum(1 for i in range(-4, 5) for j in range(-4, 5) for k in range(-4, 2)
+                                if abs(i) + abs(j) + abs(k) <= FILLER - ENOUGH and (c[0] + i, c[1] + k, c[2] + j) in dark)
+                    if best is None or score > best[0]: best = (score, c)
+        if best is None: dark.discard((x, y, z)); print("sin sitio para la luz", (x, y, z)); continue
+        c = best[1]; put(*c, f"light_block_{FILLER}"); shine(light, [(c, FILLER)]); added += 1
+        if light.get((x, y, z), 0) < ENOUGH:            # habia una pared en medio
+            for h in (1, 0):
+                if get(x, y + h, z) == AIR: put(x, y + h, z, f"light_block_{FILLER}"); shine(light, [((x, y + h, z), FILLER)]); added += 1; break
+            else: dark.discard((x, y, z))
+        dark = {d for d in dark if light.get(d, 0) < ENOUGH}
+    print(len(spots), "sitios donde cabe un zombi:", before, "a oscuras; ahora", sum(light.get(c, 0) < ENOUGH for c in spots), "con", added, "bloques de luz")
+light_up()
+
 # ───────── Guarnicion ─────────
 # [tipo, x, y, z]. El orden no se puede cambiar: el numero de cada uno se guarda en el mundo.
 SENTRY, SOLDIER, OFFICER, PILLAGER, VINDICATOR, CANNON, RAVAGER, EVOKER = range(8)
@@ -414,12 +705,13 @@ WALLS = [*[(SENTRY, x, H, D - 1) for x in (-33, -24, -15, 15, 24, 33)], (SENTRY,
          *[(SENTRY, s * (W - 1), 16, s2 * (D - 1)) for s in (-1, 1) for s2 in (1,)], *[(SENTRY, x, H2, -5) for x in (-18, -12, 12, 18)]]
 YARD = [(SOLDIER, -15, 0, 16), (PILLAGER, -12, 0, 16), (PILLAGER, -18, 0, 36), (VINDICATOR, -20, 0, 32), (SOLDIER, 18, 0, 36), (VINDICATOR, 20, 0, 36),
         (SOLDIER, 18, 0, 27), (PILLAGER, 15, 0, 26), (OFFICER, -9, 0, 28), (PILLAGER, 9, 0, 36), (PILLAGER, -8, 0, 23), (CANNON, 28, 0, 16), (SOLDIER, 32, 0, 18),
-        (RAVAGER, -36, 0, 18), (RAVAGER, -23, 0, 18), (VINDICATOR, -2, 0, 2), (VINDICATOR, 2, 0, 2)]
+        (RAVAGER, -36, 0, 18), (RAVAGER, -23, 0, 18), (VINDICATOR, -2, 0, 2), (VINDICATOR, 2, 0, 2), (PILLAGER, 34, 0, -41), (PILLAGER, -36, 0, -31), (VINDICATOR, -35, 0, -16), (PILLAGER, 33, 0, -31)]
 KEEP = [(VINDICATOR, -5, 0, -18), (VINDICATOR, 5, 0, -18), (SOLDIER, -7, 0, -40), (SOLDIER, 7, 0, -40), (OFFICER, 0, 1, -42),
         (VINDICATOR, -5, 10, -30), (PILLAGER, 5, 10, -36), (SOLDIER, 5, 10, -28), (VINDICATOR, 11, 10, -20),
         (OFFICER, 0, 19, -36), (CANNON, 0, 19, -24), (SOLDIER, -8, 19, -31), (VINDICATOR, 9, 19, -40),
-        (EVOKER, 0, 28, -31), (VINDICATOR, 4, 28, -24), (VINDICATOR, 4, 28, -38)]
-SOFT = {AIR, "light_block_12", "red_carpet", "brown_carpet", "web"}
+        (EVOKER, 0, 28, -31), (VINDICATOR, 4, 28, -24), (VINDICATOR, 4, 28, -38),
+        (PILLAGER, 13, 0, -27), (VINDICATOR, -13, 0, -28), (PILLAGER, -8, 10, -43), (SOLDIER, 9, 10, -35), (PILLAGER, -11, 10, -28),
+        (PILLAGER, 9, 19, -32), (VINDICATOR, -9, 19, -42), (EVOKER, 13, 28, -27)]
 def check():
     bad = []
     for kind, x, y, z in WALLS + YARD + KEEP:

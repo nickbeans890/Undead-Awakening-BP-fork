@@ -498,6 +498,27 @@ system.run(() => {
 });
 
 // ───────── Prueba ─────────
+/** Se van la guarnicion, el vortice y el jefe; luego vuelven solos los que no hayan muerto. */
+function empty() {
+  laid.clear();
+  for (const mob of guards.values()) attempt(() => mob.remove());
+  dismiss();
+  next = undefined;
+  attempt(() => vortex?.remove());
+  attempt(() => veteran?.remove());
+  vortex = veteran = undefined;
+  guards.clear(); missing.clear(); awake.clear();
+}
+
+/** La vuelve a construir donde esta, con lo que se haya anadido despues. Lo que hubiera dentro se pierde; el progreso, no. */
+async function rebuild(player) {
+  player.sendMessage(t("udaw.fortress.raising"));
+  empty();
+  save({ ...site, built: false });
+  const done = await build();
+  if (player.isValid) player.sendMessage(t(done ? "udaw.fortress.raised" : "udaw.fortress.failed"));
+}
+
 /** Muda la fortaleza delante del jugador, con la puerta (que siempre mira al sur) o el lado que toque. */
 async function here(player) {
   const l = player.location, v = player.getViewDirection();
@@ -508,15 +529,8 @@ async function here(player) {
     z: Math.floor(l.z) + (alongX ? 0 : (Math.sign(v.z) || -1) * (FLAT.z1 + MARGIN + 6))
   };
   player.sendMessage(t("udaw.fortress.raising"));
-  laid.clear();
   hunt++;                                      // si se estaba buscando sitio, ya no hace falta
-  for (const mob of guards.values()) attempt(() => mob.remove());
-  dismiss();
-  next = undefined;
-  attempt(() => vortex?.remove());
-  attempt(() => veteran?.remove());
-  vortex = veteran = undefined;
-  guards.clear(); missing.clear(); awake.clear();
+  empty();
   ZONES.forEach((_, zone) => world.setDynamicProperty(DEAD + zone, 0));
   world.setDynamicProperty(SEALED, false);
   save(at);
@@ -537,10 +551,11 @@ try {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.id !== "udaw:fortress" || ev.sourceEntity?.typeId !== "minecraft:player") return;
     const player = /** @type {import("@minecraft/server").Player} */ (ev.sourceEntity);
-    if (ev.message.trim() !== "here") return tell(player);
+    const order = ev.message.trim(), again = order === "rebuild" && read()?.built;
+    if (order !== "here" && !again) return tell(player);
     if (player.dimension.id !== "minecraft:overworld") return player.sendMessage(t("udaw.fortress.elsewhere"));
     if (building) return player.sendMessage(t("udaw.fortress.busy"));
-    here(player).catch((e) => player.sendMessage(`[fortaleza] ${e}`));
+    (again ? rebuild(player) : here(player)).catch((e) => player.sendMessage(`[fortaleza] ${e}`));
   });
 } catch (error) {
   console.warn(`[event] Could not subscribe to scriptEventReceive: ${error}`);

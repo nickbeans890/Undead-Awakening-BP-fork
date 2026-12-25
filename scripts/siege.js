@@ -50,7 +50,8 @@ const PLANTS = new Set([
     "cave_vines_body_with_berries", "cave_vines_head_with_berries", "glow_lichen", "kelp",
     "seagrass", "snow_layer", "nether_sprouts", "crimson_roots", "warped_roots",
     "crimson_fungus", "warped_fungus", "brown_mushroom", "red_mushroom", "hanging_roots",
-    "spore_blossom", "reeds"
+    "spore_blossom", "reeds",
+    ...Array.from({ length: 16 }, (_, i) => `light_block_${i}`)
 ].map((id) => "minecraft:" + id));
 
 const DECORATION = new Set([

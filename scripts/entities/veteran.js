@@ -727,6 +727,13 @@ function fallAsleep(s) {
   if (h.currentValue > 2) h.setCurrentValue(Math.max(h.currentValue, Math.min(top, h.effectiveMax)));
 }
 
+/** En creativo no se levanta: que no parezca que esta roto. */
+function warnCreative(s) {
+  for (const p of s.boss.dimension.getPlayers({ location: s.boss.location, maxDistance: WAKE, gameMode: GameMode.Creative })) {
+    attempt(() => p.onScreenDisplay.setActionBar(t("udaw.veteran.creative")));
+  }
+}
+
 function wakeUp(s) {
   s.mode = "turn";
   s.floor = s.boss.location.y;
@@ -765,6 +772,7 @@ function step(s) {
     const p = s.fighters[0];
     if (p?.isValid && (s.roused || (flat(p.location, boss.location) < WAKE && Math.abs(p.location.y - boss.location.y) < 4))) { s.target = p; wakeUp(s); }
     s.roused = false;
+    if (now % 40 === 0 && s.mode === "sleep") warnCreative(s);
     return;
   }
   if (s.mode === "end") return drive(s, 0, 0);
@@ -931,6 +939,7 @@ function test(player, words) {
   if (!words[0]) {
     const v = player.getViewDirection(), l = player.location, d = Math.hypot(v.x, v.z) || 1;
     dimension.spawnEntity(BOSS, { x: l.x + v.x / d * 6, y: l.y, z: l.z + v.z / d * 6 });
+    player.sendMessage(t("udaw.veteran.placed"));
     return;
   }
   const s = near && register(near);
@@ -967,7 +976,8 @@ function test(player, words) {
 try {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.id !== "udaw:veteran" || ev.sourceEntity?.typeId !== "minecraft:player") return;
-    attempt(() => test(ev.sourceEntity, ev.message.trim().split(/\s+/).filter(Boolean)));
+    const player = /** @type {import("@minecraft/server").Player} */ (ev.sourceEntity);
+    try { test(player, ev.message.trim().split(/\s+/).filter(Boolean)); } catch (e) { player.sendMessage(`[veterano] ${e}`); }
   });
 } catch (error) {
   console.warn(`[event] Could not subscribe to scriptEventReceive: ${error}`);

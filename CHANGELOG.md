@@ -13,6 +13,7 @@ Todas las versiones relevantes de Undead Awakening.
 - Varios jugadores: recibe menos daño por cada uno de mas (sin tocar su vida), va cambiando de objetivo y cada marca vale para todos.
 - Si se van todos, vuelve a su sitio a los 35 s y recupera la vida, pero no las fases ya ganadas.
 - Botin: sable de diamante, fragmentos de netherita, diamantes y una manzana dorada encantada.
+- No depende de la fortaleza: invocado suelto pelea igual. Solo se levanta ante jugadores en supervivencia o aventura, y avisa a quien este en creativo.
 - Modelo **provisional**. Pruebas: `/scriptevent udaw:veteran`, `/scriptevent udaw:veteran <ataque>` y `/scriptevent udaw:veteran fase <1-3>`.
 
 ### El Nether, cerrado hasta vencer al veterano (`scripts/nether_lock.js`)
@@ -22,12 +23,13 @@ Todas las versiones relevantes de Undead Awakening.
 - `/scriptevent udaw:nether` dice como esta; con `off` y `on` se quita y se pone en ese mundo.
 
 ### La fortaleza de los saqueadores (`scripts/entities/fortress.js`)
-- **Una sola por mundo**, de 1100 a 1900 bloques del punto de aparicion (mas lejos si no hay sitio). Busca terreno llano, sin agua ni construcciones; vale para mundos ya empezados. Se construye cuando alguien se acerca a 420 bloques.
+- **Una sola por mundo**, de 1100 a 1900 bloques del punto de aparicion (mas lejos si no hay sitio). Busca terreno llano, sin agua ni construcciones; si en unos minutos no hay ninguno perfecto, se queda con el mejor que haya visto, asi que siempre acaba apareciendo; vale para mundos ya empezados. Se construye cuando alguien se acerca a 420 bloques.
 - Muralla con torres, campamento, cuadras de devastadores, patio de armas, segunda muralla y castillo de cuatro plantas con escaleras hasta la azotea. La genera `tools/build-fortress.py`, que comprueba que a todos los puestos se llega andando.
 - 59 defensores sanos. No reaparecen: el mundo recuerda los caidos. Los 26 de los adarves no dejan su puesto y disparan hasta a 32 bloques (`udaw:sentry`); si alguien sube, pelean como los demas.
 - Cinco tablas de botin (`fortress_*`). La mejor, en la ultima planta.
 - El vortice de la azotea (`udaw:vortex`) se cierra al vencer al veterano.
-- Pruebas: `/scriptevent udaw:fortress` dice donde esta; con `here`, la levanta delante del jugador.
+- Se construye en nueve trozos, para no cargar mucho mapa a la vez. Si uno no carga, sigue por ahi mas tarde.
+- Pruebas: `/scriptevent udaw:fortress` dice donde esta, o cuantos sitios ha mirado ya; con `here`, la levanta delante del jugador.
 
 ### El resplandor verde (`scripts/vortex_glow.js`)
 - En las noches despejadas, cada jugador ve a lo lejos una luz verde hacia la fortaleza, desde cualquier punto de la superficie. Crece al acercarse y la tapan montes y arboles.

@@ -248,7 +248,7 @@ export function ravagerEntrance(ravager) {
   const s = register(ravager);
   if (!s) return;
   const { dimension, location } = ravager, move = begin(s, "awaken", 70);
-  attempt(() => dimension.spawnParticle("udaw:veteran_souls", { x: location.x, y: location.y + 0.3, z: location.z }));
+  attempt(() => dimension.spawnParticle("udaw:undead_souls", { x: location.x, y: location.y + 0.3, z: location.z }));
   sound(ravager, "mob.ravager.ambient", 1.6, 0.5);
   move.after(28, () => { sound(ravager, "mob.ravager.step", 2, 0.6); impactDust(dimension, ravager.location); });
   move.after(56, () => sound(ravager, "mob.ravager.celebrate", 2, 0.6));

@@ -12,10 +12,10 @@
  * adarves no se mueven de su puesto y disparan de lejos, hasta que se les sube encima.
  *
  * Mientras el vortice siga abierto llegan refuerzos cerca de los jugadores, con un tope, igual
- * que en la mansion. Al caer el veterano se acaban. A la azotea no sube nadie: es del jefe.
+ * que en la mansion. Al caer el mariscal se acaban. A la azotea no sube nadie: es del jefe.
  *
  * El vortice de la azotea es udaw:vortex; su luz a distancia la pone vortex_glow.js.
- * Debajo espera el veterano (veteran.js): al vencerlo se llama a sealVortex() y no vuelve.
+ * Debajo espera el mariscal (marshal.js): al vencerlo se llama a sealVortex() y no vuelve.
  *
  * Para probarla (con trucos):
  *   /scriptevent udaw:fortress        dice donde esta y a que distancia
@@ -32,7 +32,7 @@ const SEALED = "udaw:fortress_sealed";
 const DEAD = "udaw:fortress_dead_";           // + zona: un bit por guardia
 const GUARD = "udaw_fort_guard";              // pillager.js no sustituye a los que la llevan
 const SLOT = "udaw:fortress_slot";            // "sitio|zona|numero"
-const VORTEX = "udaw:vortex", VETERAN = "udaw:veteran";
+const VORTEX = "udaw:vortex", MARSHAL = "udaw:marshal";
 const AREA = "udaw:fortress_";                // zonas que se cargan: + search o build
 
 // ───────── Ajustes ─────────
@@ -328,7 +328,7 @@ async function build() {
 const guards = new Map();                     // "zona|numero" -> entidad
 const missing = new Map();                    // "zona|numero" -> segundos echandolo en falta
 const awake = new Set();                      // zonas que ya se han despertado
-let vortex, veteran;
+let vortex, marshal;
 const stamp = () => `${site.x},${site.z}`;
 
 /** A quien corresponde un guardia que ya estaba en el mundo. Si esta repetido, sobra. */
@@ -337,10 +337,10 @@ function recall(entity) {
     if (!vortexAt() || (vortex?.isValid && vortex.id !== entity.id)) entity.remove(); else vortex = entity;
     return;
   }
-  if (entity.typeId === VETERAN) {
+  if (entity.typeId === MARSHAL) {
     const open = vortexAt();                                       // esto carga tambien `site`
     if (!site || entity.getDynamicProperty(SLOT) !== stamp()) return;       // uno puesto a mano
-    if (!open || (veteran?.isValid && veteran.id !== entity.id)) entity.remove(); else veteran = entity;
+    if (!open || (marshal?.isValid && marshal.id !== entity.id)) entity.remove(); else marshal = entity;
     return;
   }
   if (!entity.hasTag(GUARD) || entity.typeId.includes("corpse") || !read()) return;
@@ -433,15 +433,15 @@ function openVortex(dimension) {
   if (time > GRACE) vortex = dimension.spawnEntity(VORTEX, at);
 }
 
-/** El veterano, de rodillas bajo el vortice, mirando a la escalera del sur. */
-function keepVeteran(dimension) {
+/** El mariscal, de pie bajo el vortice, mirando a la escalera del sur. */
+function keepMarshal(dimension) {
   const at = vortexAt();
-  if (!at || veteran?.isValid || !dimension.isChunkLoaded(at) || world.getDifficulty() === Difficulty.Peaceful) { missing.delete(VETERAN); return; }
-  const time = (missing.get(VETERAN) ?? 0) + 1;
-  missing.set(VETERAN, time);
+  if (!at || marshal?.isValid || !dimension.isChunkLoaded(at) || world.getDifficulty() === Difficulty.Peaceful) { missing.delete(MARSHAL); return; }
+  const time = (missing.get(MARSHAL) ?? 0) + 1;
+  missing.set(MARSHAL, time);
   if (time <= GRACE) return;
-  veteran = dimension.spawnEntity(VETERAN, { x: at.x, y: site.y + FORTRESS.top, z: at.z });
-  veteran.setDynamicProperty(SLOT, stamp());
+  marshal = dimension.spawnEntity(MARSHAL, { x: at.x, y: site.y + FORTRESS.top, z: at.z });
+  marshal.setDynamicProperty(SLOT, stamp());
 }
 
 function step() {
@@ -462,7 +462,7 @@ function step() {
   if (!people.length) { awake.clear(); missing.clear(); next = undefined; return; }
   const dimension = overworld();
   openVortex(dimension);
-  keepVeteran(dimension);
+  keepMarshal(dimension);
   garrison(dimension, people);
   if (people.some(({ local }) => outside(local) < FORGET)) reinforce(dimension, people); else dismiss();
   for (const { player, local } of people) {
@@ -494,7 +494,7 @@ system.run(() => {
   for (const name of ["search", "build"]) attempt(() => { if (world.tickingAreaManager.hasTickingArea(AREA + name)) world.tickingAreaManager.removeTickingArea(AREA + name); });
   attempt(() => { for (const e of overworld().getEntities({ tags: [GUARD] })) attempt(() => recall(e)); });
   attempt(() => { for (const e of overworld().getEntities({ type: VORTEX })) attempt(() => recall(e)); });
-  attempt(() => { for (const e of overworld().getEntities({ type: VETERAN })) attempt(() => recall(e)); });
+  attempt(() => { for (const e of overworld().getEntities({ type: MARSHAL })) attempt(() => recall(e)); });
 });
 
 // ───────── Prueba ─────────
@@ -505,8 +505,8 @@ function empty() {
   dismiss();
   next = undefined;
   attempt(() => vortex?.remove());
-  attempt(() => veteran?.remove());
-  vortex = veteran = undefined;
+  attempt(() => marshal?.remove());
+  vortex = marshal = undefined;
   guards.clear(); missing.clear(); awake.clear();
 }
 

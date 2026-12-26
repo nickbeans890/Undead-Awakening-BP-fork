@@ -20,23 +20,26 @@ Todas las versiones relevantes de Undead Awakening.
 - El golem zombi no se lo puede lanzar, y ahora sus golpes especiales tambien cuentan a los ravagers vivos.
 - Pagina en el diario.
 
-### El veterano, jefe final del Overworld (`scripts/entities/veteran.js`)
-- Espera de rodillas en la azotea de la fortaleza, bajo el vortice. Al vencerlo se llama a `sealVortex()`: el vortice y su resplandor desaparecen para siempre.
-- 900 de vida y **24 ataques, 8 por fase** (cambia al 65 % y al 30 %). Al 10 % lanza la ultima orden: ocho golpes seguidos y despues queda agotado.
+### El Mariscal, jefe final del Overworld (`scripts/entities/marshal.js`)
+- El que manda en la fortaleza: un saqueador vivo, sin magia. Sustituye al veterano de las betas anteriores; en un mundo donde siga el vortice, aparece solo en su lugar.
+- Espera de pie en la azotea, bajo el vortice. Al vencerlo se llama a `sealVortex()`: el vortice y su resplandor desaparecen para siempre.
+- **Habla**: 48 frases como subtitulos sobre la barra, en los 5 idiomas (`udaw.marshal.say.*`). Presentacion la primera vez, una frase corta en los reintentos, ordenes a sus soldados, comentarios segun como vaya la pelea y sus ultimas palabras. Pegarle corta la presentacion.
+- 900 de vida y **24 ataques, 8 por fase** (cambia al 65 % y al 30 %):
+  - I, sable y escudo. II, se le parte el escudo y saca la pistola: disparo a quemarropa, disparo apuntado, descarga de sus soldados desde las almenas, reguero de polvora, granadas y bombas de humo. III, el estandarte: sus soldados cargan a la bayoneta en linea.
+  - Al 10 % da la ultima orden: ocho golpes seguidos y despues queda agotado.
 - Todo avisa con un destello en el arma y un sonido: **blanco** se bloquea, **verde** se esquiva, **ambar** se salta. Lo que llega lejos se marca antes en el suelo.
-- Bloquear a tiempo, o golpearlo a la vez que pega con un sable o una alabarda, le quita la guardia. Al romperla queda indefenso 4 s y recibe un 50 % mas de daño. Tambien si embiste contra un pilar o si el hilo del cambio de puesto se corta con uno.
-- No usa armas de fuego. Se puede vencer solo con armas vanilla o con las de polvora; desde mas de 28 bloques no se le hace nada.
+- Bloquear a tiempo, o golpearlo a la vez que pega con un sable o una alabarda, le quita la guardia. Al romperla queda indefenso 4 s y recibe un 50 % mas de daño. Tambien si embiste contra un pilar.
+- Se puede vencer solo con armas vanilla o con las de polvora; desde mas de 28 bloques no se le hace nada. Sus granadas no rompen bloques.
 - Varios jugadores: recibe menos daño por cada uno de mas (sin tocar su vida), va cambiando de objetivo y cada marca vale para todos.
 - Si se van todos, vuelve a su sitio a los 35 s y recupera la vida, pero no las fases ya ganadas.
-- Botin: sable de diamante, fragmentos de netherita, diamantes y una manzana dorada encantada.
-- No depende de la fortaleza: invocado suelto pelea igual. Solo se levanta ante jugadores en supervivencia o aventura, y avisa a quien este en creativo.
-- El golpe final cuenta aunque el juego redondee el dano, y la ultima orden empieza en el acto: ya no puede quedarse casi muerto sin recibir dano.
-- Pruebas: `/scriptevent udaw:veteran`, `/scriptevent udaw:veteran <ataque>` y `/scriptevent udaw:veteran fase <1-3>`.
+- Botin: sable de diamante, pistola de chispa, fragmentos de netherita, diamantes y una manzana dorada encantada.
+- No depende de la fortaleza: invocado suelto pelea igual. Solo se enfrenta a jugadores en supervivencia o aventura, y avisa a quien este en creativo.
+- Pruebas: `/scriptevent udaw:marshal`, `/scriptevent udaw:marshal <ataque>` y `/scriptevent udaw:marshal fase <1-3>`.
 
-### El Nether, cerrado hasta vencer al veterano (`scripts/nether_lock.js`)
+### El Nether, cerrado hasta vencer al Mariscal (`scripts/nether_lock.js`)
 - Mientras gire el vortice, los portales del Overworld se apagan al encenderlos o al acercarse. Si alguien cruza igual, vuelve a donde estaba.
 - Los portales del Nether siguen funcionando: quien ya este alli puede salir. Tambien se respeta el ancla de reaparicion.
-- No cierra nada si el mundo aun no tiene fortaleza ni en Pacifico, donde el veterano no aparece.
+- No cierra nada si el mundo aun no tiene fortaleza ni en Pacifico, donde el Mariscal no aparece.
 - `/scriptevent udaw:nether` dice como esta; con `off` y `on` se quita y se pone en ese mundo.
 
 ### La fortaleza de los saqueadores (`scripts/entities/fortress.js`)
@@ -44,8 +47,8 @@ Todas las versiones relevantes de Undead Awakening.
 - Muralla con torres, campamento, cuadras de devastadores, patio de armas, segunda muralla y castillo de cuatro plantas con escaleras hasta la azotea. La genera `tools/build-fortress.py`, que comprueba que a todos los puestos se llega andando.
 - 59 defensores sanos. No reaparecen: el mundo recuerda los caidos. Los 26 de los adarves no dejan su puesto y disparan hasta a 32 bloques (`udaw:sentry`); si alguien sube, pelean como los demas.
 - Cinco tablas de botin (`fortress_*`). La mejor, en la ultima planta.
-- Mientras viva el veterano llegan refuerzos cerca de quien este dentro: uno cada 10-18 s, hasta 6 vivos a la vez y 2 mas por jugador. No suben a la azotea y se acaban al cerrarse el vortice.
-- El vortice de la azotea (`udaw:vortex`) se cierra al vencer al veterano.
+- Mientras viva el Mariscal llegan refuerzos cerca de quien este dentro: uno cada 10-18 s, hasta 6 vivos a la vez y 2 mas por jugador. No suben a la azotea y se acaban al cerrarse el vortice.
+- El vortice de la azotea (`udaw:vortex`) se cierra al vencer al Mariscal.
 - Se construye en nueve trozos, para no cargar mucho mapa a la vez. Si uno no carga, sigue por ahi mas tarde.
 - Pruebas: `/scriptevent udaw:fortress` dice donde esta, o cuantos sitios ha mirado ya; con `here`, la levanta delante del jugador.
 

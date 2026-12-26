@@ -2,15 +2,15 @@
  *
  * Los portales del Overworld se apagan solos cuando alguien se acerca o los enciende, y a
  * quien consiga cruzar se le devuelve a donde estaba. Los del Nether no se tocan: quien ya
- * estuviera alli puede volver. Al vencer al veterano (sealVortex) todo vuelve a la normalidad.
+ * estuviera alli puede volver. Al vencer al mariscal (sealVortex) todo vuelve a la normalidad.
  *
  * Nunca deja sin salida: no cierra nada si el mundo aun no tiene fortaleza, ni en Pacifico,
- * donde el veterano no aparece.
+ * donde el mariscal no aparece.
  *
  * Con trucos:
  *   /scriptevent udaw:nether        dice si esta cerrado
  *   /scriptevent udaw:nether off    lo deja abierto en este mundo
- *   /scriptevent udaw:nether on     vuelve a cerrarlo hasta vencer al veterano */
+ *   /scriptevent udaw:nether on     vuelve a cerrarlo hasta vencer al mariscal */
 
 import { world, system, BlockVolume, Difficulty, MolangVariableMap } from "@minecraft/server";
 import { t } from "./i18n.js";
@@ -29,7 +29,7 @@ function spark(dimension, block) {
   const at = { x: block.x + 0.5, y: block.y + 0.5, z: block.z + 0.5 };
   const vars = new MolangVariableMap();
   [["r", 0.2], ["g", 0.95], ["b", 0.55], ["size", 0.45]].forEach(([name, value]) => vars.setFloat(`variable.${name}`, Number(value)));
-  dimension.spawnParticle("udaw:veteran_cue", at, vars);
+  dimension.spawnParticle("udaw:marshal_cue", at, vars);
   dimension.spawnParticle("minecraft:basic_smoke_particle", at);
 }
 

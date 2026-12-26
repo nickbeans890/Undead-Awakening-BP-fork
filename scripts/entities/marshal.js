@@ -1,30 +1,32 @@
-/* El veterano: el soldado invencible, ultimo jefe del Overworld.
+/* El Mariscal: el que manda en la fortaleza, ultimo jefe del Overworld.
  *
- * Espera de rodillas bajo el vortice de la fortaleza (lo pone fortress.js). Tiene 24
- * ataques, 8 por fase, y cada uno avisa antes con un destello en el arma, un sonido y,
- * si hace falta, una marca en el suelo:
+ * Es un hombre, sin magia: sable y escudo, despues pistola, y al final el estandarte y los
+ * soldados que le quedan. Espera de pie bajo el vortice (lo pone fortress.js), habla con
+ * quien llega y luego pelea. Tiene 24 ataques, 8 por fase, y cada uno avisa antes con un
+ * destello, un sonido y, si hace falta, una marca en el suelo:
  *   w  blanco: se bloquea con el escudo
  *   g  verde:  no se bloquea, hay que salir
  *   a  ambar:  va a ras de suelo, hay que saltar
  *
+ * Lo que dice esta en LINES; cada frase es una clave udaw.marshal.say.* de los .lang.
  * Todo lo que se ve (posturas, marcas, cortes) lo genera el RP con
- * tools/generate-veteran.mjs y tools/generate-veteran.py. MOVES y SHAPE tienen que ir en
+ * tools/generate-marshal.mjs y tools/generate-marshal.py. MOVES y SHAPE tienen que ir en
  * el mismo orden que alli.
  *
  * Pruebas (con trucos):
- *   /scriptevent udaw:veteran            lo pone delante del jugador
- *   /scriptevent udaw:veteran siega      hace ese ataque (nombre de MOVES o numero, 1-24)
- *   /scriptevent udaw:veteran fase 2     pasa a esa fase */
+ *   /scriptevent udaw:marshal            lo pone delante del jugador
+ *   /scriptevent udaw:marshal siega      hace ese ataque (nombre de MOVES o numero, 1-24)
+ *   /scriptevent udaw:marshal fase 2     pasa a esa fase */
 
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, MolangVariableMap } from "@minecraft/server";
 import { t } from "../i18n.js";
 import { isPassable } from "../siege.js";
-import { impactDust } from "../fx.js";
+import { gunBlast, impactDust } from "../fx.js";
 import { sealVortex, vortexAt } from "./fortress.js";
 
-const BOSS = "udaw:veteran", FX = "udaw:veteran_fx";
+const BOSS = "udaw:marshal", FX = "udaw:marshal_fx";
 const MUSIC = "music.game.endboss";
-const HOME = "udaw:home", ORDER = "udaw:order";      // en la propia entidad
+const HOME = "udaw:home", ORDER = "udaw:order", MET = "udaw:met";      // en la propia entidad
 
 // ───────── Ajustes ─────────
 const PHASE_FLOOR = [0.65, 0.30, 0];                 // parte de la vida en la que acaba cada fase
@@ -34,20 +36,20 @@ const SPEED = [0.185, 0.215, 0.215];                 // bloques por tick
 const CROWD = 0.5;                                   // aguante extra por cada jugador de mas
 const ARENA = 15, REACH = 26;                        // de lo que no sale el jefe, y hasta donde cuenta un jugador
 const SNIPE = 28;                                    // desde mas lejos no se le hace nada
-const WAKE = 13, ALONE = 700;                        // ticks sin nadie antes de volver a arrodillarse
+const WAKE = 13, ALONE = 700;                        // ticks sin nadie antes de volver a su sitio
 const POSTURE = { max: 100, perCrowd: 30, perfect: 22, parry: 14, block: 5, down: 80 };
 const PERFECT = 7, PARRY = 5;                        // ventanas, en ticks
 const DOWN_BONUS = 1.5;
 
 const MOVES = ["tajo", "uno", "estocada", "siega", "rompe", "empujon", "guardia", "carga",
-  "tijera", "compas", "luna", "rasante", "falsa", "tiron", "relevo", "piedras",
-  "lanzada", "molinete", "barrido", "vuelo", "bandera", "ecos", "marcha", "orden",
-  "orden_lanza", "orden_barre", "orden_maza", "de_rodillas", "levantarse", "sin_guardia"];
-const SHAPE = { line: 0, fan120: 1, fan180: 2, donut: 3, disc: 4, wave: 5, moon: 6, slash: 7, rocks: 8, flag: 9, echo0: 10, echo1: 11 };
-const TINT = { w: 0, g: 1, a: 2, solid: 3, echo0: 4, echo1: 5 };
+  "remate", "compas", "disparo", "descarga", "reguero", "falsa", "granada", "humo",
+  "lanzada", "molinete", "barrido", "vuelo", "bandera", "peloton", "marcha", "orden",
+  "orden_lanza", "orden_barre", "orden_maza", "de_rodillas", "levantarse", "sin_guardia", "espera", "saludo"];
+const SHAPE = { line: 0, fan120: 1, fan180: 2, donut: 3, disc: 4, wave: 5, blaze: 6, slash: 7, ball: 8, flag: 9, soldier: 10, grenade: 11 };
+const TINT = { w: 0, g: 1, a: 2, solid: 3, soldier: 4, grenade: 5 };
 const CUE = {
   w: { rgb: [1, 1, 1], sound: "mob.irongolem.repair", pitch: 1.7 },
-  g: { rgb: [0.2, 0.95, 0.55], sound: "respawn_anchor.charge", pitch: 1.35 },
+  g: { rgb: [0.2, 0.95, 0.55], sound: "note.bell", pitch: 0.6 },
   a: { rgb: [1, 0.68, 0.15], sound: "item.trident.riptide_1", pitch: 1.25 }
 };
 
@@ -89,10 +91,58 @@ function foes(s) {
   }
   return [...list.values()];
 }
-const tell = (s, key) => { for (const p of s.fighters) attempt(() => p.onScreenDisplay.setActionBar(t(key))); };
+const caption = (s, message) => { for (const p of s.fighters) attempt(() => p.onScreenDisplay.setActionBar(message)); };
+/** Un aviso del combate: tapa un momento lo que este diciendo. */
+const tell = (s, key) => { caption(s, t(key)); s.hint = system.currentTick + 36; };
 const shake = (s, at, strength = 0.25, range = 16) => {
   for (const p of s.fighters) if (p.isValid && flat(p.location, at) < range) attempt(() => p.runCommand(`camerashake add @s ${strength} 0.2 positional`));
 };
+
+// ───────── Lo que dice ─────────
+/** Cuantas frases hay de cada cosa: udaw.marshal.say.<cosa><n>, desde 1. */
+const LINES = { intro: 4, again: 3, rush: 1, taunt1_: 3, taunt2_: 3, taunt3_: 3, hit: 3, kill: 3, guard: 2, broken: 2, far: 2, low: 1, crowd: 1,
+  shield: 2, flag: 2, fire: 1, charge: 1, grenade: 2, powder: 1, smoke: 1, dare: 1, order: 1, spent: 1, end: 4 };
+const VOICE = { talk: ["mob.pillager.idle", 0.8], shout: ["mob.pillager.celebrate", 0.78], pain: ["mob.pillager.hurt", 0.72] };
+const BARK_EVERY = 170;                              // entre una frase suelta y otra
+
+/** Lo dice como subtitulo durante `seconds`. */
+function say(s, line, seconds = 3, voice = "talk") {
+  const now = system.currentTick;
+  s.speech = { until: now + ticks(seconds), message: { rawtext: [{ text: "\u00a76" }, { translate: `entity.${BOSS}.name` }, { text: "\u00a77: \u00a7f" }, { translate: `udaw.marshal.say.${line}` }] } };
+  s.spoke = now;
+  s.hint = 0;
+  caption(s, s.speech.message);
+  sound(s, VOICE[voice][0], 1.7, VOICE[voice][1]);
+}
+/** El texto de la barra se borra solo a los dos segundos: se repite mientras dure la frase. */
+function speak(s) {
+  const now = system.currentTick;
+  if (!s.speech) return;
+  if (now >= s.speech.until) { s.speech = undefined; return; }
+  if (now >= s.hint && (now - s.spoke) % 10 === 0) caption(s, s.speech.message);
+}
+/** Una al azar de las de ese tipo, sin repetir la ultima. */
+function oneOf(s, kind) {
+  const count = LINES[kind], last = s.said[kind] ?? 0;
+  let n = 1 + Math.floor(Math.random() * count);
+  if (n === last && count > 1) n = n % count + 1;
+  s.said[kind] = n;
+  return kind + n;
+}
+/** Una frase suelta en plena pelea, si no acaba de hablar. */
+function bark(s, kind, chance = 1, voice = "talk", every = BARK_EVERY) {
+  if (s.mode !== "fight" || s.speech || system.currentTick - s.spoke < every || Math.random() > chance) return;
+  say(s, oneOf(s, kind), 2.6, voice);
+}
+/** Lo que comenta de como va la pelea. */
+function remark(s) {
+  const now = system.currentTick, near = s.fighters.filter((p) => p.isValid);
+  if (near.some((p) => flat(p.location, s.boss.location) < 13)) s.nearAt = now;
+  if (near.length > 2 && !s.said.crowd) return bark(s, "crowd");
+  if (now - s.nearAt > 120) { s.nearAt = now; return bark(s, "far"); }
+  if (!s.said.low && near.some((p) => (health(p)?.currentValue ?? 20) <= 6)) return bark(s, "low");
+  if (now - s.spoke > 340) bark(s, `taunt${s.phase}_`, 0.5);
+}
 
 // ───────── Lo que se ve ─────────
 const setMove = (s, name) => attempt(() => s.boss.setProperty("udaw:move", name ? MOVES.indexOf(name) + 1 : 0));
@@ -112,6 +162,14 @@ function show(s, shape, tint, at, yaw, { long = 1, wide = 1, time = 0.3, life = 
   });
 }
 const mark = (s, shape, tint, o, yaw, options) => show(s, shape, tint, { x: o.x, y: s.floor + 0.02, z: o.z }, yaw, options);
+/** Una nube que tapa a quien este dentro. */
+const smoke = (s, at) => attempt(() => { for (const up of [0.5, 1.5]) s.boss.dimension.spawnParticle("udaw:marshal_smoke", { x: at.x, y: s.floor + up, z: at.z }); });
+/** El fogonazo de un arma y la bala, que se ve pasar. */
+function shoot(s, muzzle, yaw, long, id = "flintlockshoot", volume = 2) {
+  attempt(() => gunBlast(s.boss.dimension, muzzle, { ...ahead(yaw), y: 0 }));
+  sound(s, id, volume, 0.95 + Math.random() * 0.1, muzzle);
+  show(s, "ball", "w", muzzle, yaw, { long: 60, time: Math.max(0.05, long / 60), life: long / 60 + 0.05 });
+}
 const slash = (s, tint, roll, long, up = 1.2) => show(s, "slash", tint, plus(s.boss.location, s.yaw, 0.3, 0, up), s.yaw, { long, wide: roll, time: 0.28 });
 
 /** El destello del arma. x: hacia la izquierda del jefe; z: hacia delante. */
@@ -122,7 +180,7 @@ function flash(s, colour, [x, y, z]) {
     const vars = new MolangVariableMap();
     ["r", "g", "b"].forEach((c, i) => vars.setFloat(`variable.${c}`, rgb[i]));
     vars.setFloat("variable.size", 0.95);
-    s.boss.dimension.spawnParticle("udaw:veteran_cue", at, vars);
+    s.boss.dimension.spawnParticle("udaw:marshal_cue", at, vars);
   });
   sound(s, id, 1.6, pitch);
 }
@@ -184,7 +242,7 @@ function land(s, e, colour, damage, { out = 0.7, up = 0.25, from = s.boss.locati
   if (colour === "w" && guard) {
     if (guard === "parry") sound(s, "random.anvil_land", 0.6, 1.9, e.location);
     else { sound(s, "item.shield.block", 1.2, guard === "perfect" ? 1.35 : 0.95, e.location); wearShield(e, Math.ceil(damage / 2)); }
-    if (guard === "perfect") sound(s, "random.anvil_land", 0.5, 2, e.location);
+    if (guard === "perfect") { sound(s, "random.anvil_land", 0.5, 2, e.location); bark(s, "guard", 0.4); }
     if (guard === "block") push(e, from, out * 0.6, 0.1);
     addPosture(s, POSTURE[guard]);
     return guard;
@@ -202,6 +260,7 @@ function land(s, e, colour, damage, { out = 0.7, up = 0.25, from = s.boss.locati
   // Sin atacante, el juego no deja que el escudo pare lo que no se puede parar
   attempt(() => e.applyDamage(damage, { cause: EntityDamageCause.entityAttack, ...(shielded ? {} : { damagingEntity: s.boss }) }));
   push(e, from, out, up);
+  if (e.typeId === "minecraft:player") bark(s, "hit", 0.35);
   return "hit";
 }
 
@@ -299,8 +358,6 @@ function fallOpen(s, time) {
 
 // ───────── Los 24 ataques ─────────
 // min/max: distancia a la que lo usa; w: peso; cd: segundos; dur: lo que dura; rest: respiro propio (ticks)
-const G = 20;                                        // los rayos de luz verdes van a esta velocidad (bloques/s)
-
 /** Un golpe en abanico de los que se bloquean. */
 function cut(s, when, { r, half = 60, damage, roll, colour = "w", ...options }) {
   at(s, when - 0.08, () => { slash(s, colour, roll, r * 0.95); sound(s, "item.trident.throw", 1.2, 0.75); });
@@ -310,7 +367,7 @@ function cut(s, when, { r, half = 60, damage, roll, colour = "w", ...options }) 
 const aim = (s, until) => { s.aim = s.began + ticks(until); };
 
 const ATTACKS = {
-  // ── I. El soldado ──
+  // ── I. El sable y el escudo ──
   tajo: { phase: 1, min: 0, max: 4, w: 4, cd: 1.5, dur: 1.6, cue: [["w", 0.35, [-0.2, 2.8, -0.5]]],
     run(s) { aim(s, 0.6); lunge(s, 0.72, 0.9, 0.7); cut(s, 0.85, { r: 3.6, damage: 10, roll: 55 }); } },
   uno: { phase: 1, min: 0, max: 4.5, w: 4, cd: 5, dur: 3.3, cue: [["w", 0.35, [-0.2, 2.8, -0.6]], ["w", 1.0, [-2.1, 1.5, -0.4]], ["w", 2.1, [-0.3, 1.4, -1.2]]],
@@ -350,33 +407,36 @@ const ATTACKS = {
       const o = s.boss.location;
       aim(s, 0.3);
       mark(s, "fan120", "w", o, s.yaw, { long: 2.2, time: 0.5 });
-      at(s, 0.54, () => { sound(s, "mob.irongolem.hit", 1.2, 1.2); strike(s, "w", inFan(o, s.yaw, 2.2, 60), 5, { out: 2.4, up: 0.4 }); });
+      at(s, 0.54, () => { sound(s, "item.shield.block", 1.6, 0.7); strike(s, "w", inFan(o, s.yaw, 2.2, 60), 5, { out: 2.4, up: 0.4 }); });
     } },
   guardia: { phase: 1, min: 1, max: 14, w: 1.6, cd: 14, dur: 2.7, rest: 12, cue: [],
     when: (s) => (system.currentTick - s.shot < 100 ? 3 : 1),
     run(s) {
       aim(s, 2.4);
-      at(s, 0.3, () => { sound(s, "armor.equip_iron", 1.6, 0.8); s.parry = s.began + ticks(2.4); });
+      at(s, 0.3, () => { sound(s, "armor.equip_iron", 1.6, 0.8); bark(s, "dare", 0.5); s.parry = s.began + ticks(2.4); });
     } },
   carga: { phase: 1, min: 5.5, max: 30, w: 4, cd: 8, dur: 2.1, cue: [["g", 0.4, [-0.2, 2, 0.5]]],
     when: (s) => (system.currentTick - s.shot < 100 ? 2 : 1),
     run(s) {
       const o = s.boss.location, { long, wall } = reach(s, o, s.yaw, 11);
       mark(s, "line", "g", o, s.yaw, { long: long + 0.8, wide: 1.7, time: 0.95 });
-      at(s, 0.95, () => sound(s, "mob.ravager.roar", 1.2, 1.4));
+      at(s, 0.95, () => sound(s, "mob.pillager.celebrate", 1.8, 0.7));
       lunge(s, 0.95, 0.95 + long / 18, long, true);
       at(s, 0.95, () => sweep(s, "g", ticks(long / 18) + 2, () => inPath(s, inLine(o, s.yaw, long + 0.8, 1.7)), 13, { out: 1.8, up: 0.45 }));
-      if (wall) at(s, 1.02 + long / 18, () => { slam(s, s.boss.location, 2); tell(s, "udaw.veteran.crashed"); fallOpen(s, 64); });
+      if (wall) at(s, 1.02 + long / 18, () => { slam(s, s.boss.location, 2); tell(s, "udaw.marshal.crashed"); fallOpen(s, 64); });
     } },
 
-  // ── II. Las dos hojas ──
-  tijera: { phase: 2, min: 0, max: 4.4, w: 4, cd: 3, dur: 1.6, cue: [["w", 0.3, [1.5, 1.5, 0.5]], ["w", 0.3, [-1.5, 1.5, 0.5]]],
+  // ── II. El sable y la pistola ──
+  remate: { phase: 2, min: 0, max: 5, w: 4, cd: 4, dur: 2.3, cue: [["w", 0.3, [-0.1, 2.9, -0.3]], ["w", 1.16, [0.35, 1.5, 1.3]]],
     run(s) {
-      const o = s.boss.location;
-      mark(s, "fan120", "w", o, s.yaw, { long: 4.3, time: 0.85 });
-      lunge(s, 0.76, 0.92, 0.7);
-      at(s, 0.8, () => { slash(s, "w", 18, 4); slash(s, "w", -18, 4); sound(s, "item.trident.throw", 1.4, 0.9); });
-      at(s, 0.86, () => strike(s, "w", inFan(o, s.yaw, 4.3, 60), 12));
+      aim(s, 1.2);
+      lunge(s, 0.62, 0.8, 0.8);
+      cut(s, 0.76, { r: 3.8, damage: 8, roll: 50, out: 1.1 });
+      at(s, 1.2, () => {
+        const o = s.boss.location, yaw = s.yaw, { long } = reach(s, o, yaw, 12);
+        mark(s, "line", "w", o, yaw, { long, wide: 1.1, time: 0.42 });
+        at(s, 1.62, () => { shoot(s, plus(o, yaw, 1.1, 0.35, 1.45), yaw, long); strike(s, "w", inLine(o, yaw, long, 1.1), 11, { out: 1.2 }); });
+      });
     } },
   compas: { phase: 2, min: 0, max: 5.5, w: 4, cd: 8, dur: 3.6, rest: 22,
     cue: [["w", 0.25, [-0.1, 2.9, -0.3]], ["w", 0.76, [0.2, 2.9, -0.4]], ["w", 1.26, [-0.1, 2.9, -0.3]], ["w", 1.76, [0.2, 2.9, -0.4]], ["w", 2.55, [-0.1, 2.9, -0.3]]],
@@ -388,27 +448,49 @@ const ATTACKS = {
           after: (e, how) => { if (how === "perfect") { interrupt(s); setMove(s, undefined); s.until = system.currentTick; s.rest = s.until + 34; } } });
       });
     } },
-  luna: { phase: 2, min: 3.5, max: 30, w: 4, cd: 4, dur: 2, cue: [["g", 0.4, [-0.3, 1.6, -1.3]]],
+  disparo: { phase: 2, min: 6, max: 30, w: 4.5, cd: 5, dur: 2.2, cue: [["w", 1.0, [0.35, 1.5, 1.3]]],
+    when: (s) => (system.currentTick - s.shot < 100 ? 2 : 1),
     run(s) {
-      const o = s.boss.location, hurtBadly = health(s.boss).currentValue < health(s.boss).effectiveMax * 0.48;
-      for (const turn of hurtBadly ? [-24, 0, 24] : [0]) {
-        const yaw = s.yaw + turn;
-        mark(s, "line", "g", o, yaw, { long: 15, wide: 1.3, time: 1.05 });
-        at(s, 1.08, () => {
-          show(s, "moon", "g", plus(o, yaw, 0.8, 0, 1.3), yaw, { long: G, wide: 90, time: 0.8 });
-          sweep(s, "g", 16, (i) => (l) => { const q = seen(o, yaw, l); return Math.abs(q.far - 0.8 - i * G / 20) < 1.1 && Math.abs(q.side) < 0.85; }, 12);
-        });
-      }
-      at(s, 1.06, () => { slash(s, "g", 90, 3.4); sound(s, "item.trident.thunder", 0.5, 1.8); sound(s, "mob.breeze.shoot", 1.4, 0.8); });
+      aim(s, 1.0);
+      at(s, 0.3, () => sound(s, "crossbow.loading.middle", 1.2, 0.8));
+      at(s, 1.02, () => {
+        const o = s.boss.location, yaw = s.yaw, { long } = reach(s, o, yaw, 28);
+        mark(s, "line", "w", o, yaw, { long, wide: 1.1, time: 0.5 });
+        at(s, 1.52, () => { shoot(s, plus(o, yaw, 1.1, 0.35, 1.45), yaw, long); strike(s, "w", inLine(o, yaw, long, 1.1), 13, { out: 1.2 }); });
+      });
     } },
-  rasante: { phase: 2, min: 2, max: 30, w: 4, cd: 5, dur: 2, cue: [["a", 0.4, [-1.8, 1.2, -1]]],
+  descarga: { phase: 2, min: 0, max: 30, w: 2, cd: 17, dur: 2.7, big: true, cue: [["g", 0.45, [-0.3, 3.2, 0]]],
     run(s) {
-      const o = s.boss.location, v = 14;
-      mark(s, "line", "a", o, s.yaw, { long: 15, wide: 3.4, time: 1.05 });
-      at(s, 1.06, () => { slash(s, "a", 0, 3.6, 0.6); sound(s, "mob.breeze.shoot", 1.4, 1.1); });
+      // Los soldados saltan la muralla, apuntan y disparan a la vez. Entre uno y otro se cabe
+      const yaw = pick([0, 90, 180, -90]), shift = Math.random() * 4.4;
+      say(s, "fire1", 2.2, "shout");
+      const lanes = [-3, -2, -1, 0, 1, 2, 3].map((k) => k * 4.4 + shift - 2.2).filter((side) => Math.abs(side) < 14.5).map((side) => {
+        const o = plus(s.home, yaw, -14.5, side);
+        mark(s, "line", "g", o, yaw, { long: 29, wide: 2.3, time: 1.68 });
+        show(s, "soldier", "soldier", { ...o, y: s.floor }, yaw, { long: 0, time: 1.7, life: 2.6 });
+        return { o, zone: inLine(o, yaw, 29, 2.1) };
+      });
+      at(s, 0.6, () => sound(s, "crossbow.loading.middle", 1.5, 0.6));
+      at(s, 1.7, () => {
+        lanes.forEach(({ o }, i) => later(s, i % 3, () => shoot(s, plus(o, yaw, 1.6, 0, 1.4), yaw, 28, "arquebusshot", 1)));
+        shake(s, s.boss.location, 0.25, 30);
+        strike(s, "g", (l) => lanes.some(({ zone }) => zone(l)), 12, { out: 0.5, up: 0.25 });
+      });
+    } },
+  reguero: { phase: 2, min: 2, max: 30, w: 4, cd: 6, dur: 2.1, cue: [["a", 0.6, [0.2, 0.6, 1.2]]],
+    run(s) {
+      const o = s.boss.location, yaw = s.yaw, v = 14, { long } = reach(s, o, yaw, 15);
+      bark(s, "powder", 0.4);
+      mark(s, "line", "a", o, yaw, { long, wide: 3.4, time: 1.05 });
+      at(s, 0.3, () => sound(s, "dig.sand", 1.6, 0.8));
+      at(s, 1.06, () => { shoot(s, plus(o, yaw, 1.1, 0.2, 0.7), yaw, 1.5); sound(s, "mob.ghast.fireball", 1, 0.9); });
       at(s, 1.08, () => {
-        show(s, "moon", "a", plus(o, s.yaw, 0.8, 0, 0.45), s.yaw, { long: v, wide: 0, time: 1.1 });
-        sweep(s, "a", 22, (i) => (l) => { const q = seen(o, s.yaw, l); return Math.abs(q.far - 1.5 - i * v / 20) < 0.5 && Math.abs(q.side) < 1.7; }, 11, { up: 0.35 });
+        const count = Math.max(2, ticks((long - 0.8) / v));
+        show(s, "blaze", "a", plus({ ...o, y: s.floor }, yaw, 0.8), yaw, { long: v, wide: 3.4, time: count / 20 });
+        for (let i = 0; i < count; i += 2) later(s, i, () => {
+          for (const side of [-1.3, -0.4, 0.5, 1.4]) attempt(() => s.boss.dimension.spawnParticle("minecraft:basic_flame_particle", plus({ ...o, y: s.floor }, yaw, 1 + i * v / 20, side, 0.25)));
+        });
+        sweep(s, "a", count, (i) => (l) => { const q = seen(o, yaw, l); return Math.abs(q.far - 1.5 - i * v / 20) < 0.5 && Math.abs(q.side) < 1.7; }, 11, { up: 0.35 });
       });
     } },
   falsa: { phase: 2, min: 0, max: 7, w: 2.5, cd: 10, dur: 2.1, cue: [["w", 0.9, [0, 0.4, 0.8]]],
@@ -418,60 +500,58 @@ const ATTACKS = {
       lunge(s, 1.34, 1.5, 3);
       cut(s, 1.48, { r: 4.2, half: 80, damage: 14, roll: 0, out: 1.3 });
     } },
-  tiron: { phase: 2, min: 0, max: 30, w: 1.8, cd: 22, dur: 3.9, rest: 26, big: true, cue: [["g", 0.3, [-0.2, 1.8, -1.2]]],
+  granada: { phase: 2, min: 4, max: 24, w: 3, cd: 9, dur: 2.2, rest: 10, cue: [["g", 0.3, [0.5, 2.1, -0.6]]],
     run(s) {
-      const o = s.boss.location;
-      mark(s, "disc", "g", o, 0, { long: 5, time: 3.05 });
-      at(s, 0.5, () => sound(s, "portal.trigger", 1.4, 1.3));
-      for (let k = 10; k < 60; k += 2) at(s, k / 20, () => {
-        for (const e of foes(s)) {
-          const d = e.isValid ? flat(e.location, o) : 0;
-          if (d < 1.2 || d > 15) continue;
-          attempt(() => e.applyImpulse({ x: (o.x - e.location.x) / d * 0.11, y: 0, z: (o.z - e.location.z) / d * 0.11 }));
+      const o = s.boss.location, badly = health(s.boss).currentValue < health(s.boss).effectiveMax * 0.48, spots = [];
+      bark(s, "grenade", 0.5, "shout");
+      attempt(() => s.boss.setProperty("udaw:armed", false));
+      at(s, 1.3, () => attempt(() => s.boss.setProperty("udaw:armed", true)));
+      // Una a cada jugador (hasta tres); si va perdiendo, otras dos a los lados del suyo
+      const main = s.target.location;
+      for (const p of s.fighters) if (p.isValid && p.id !== s.target.id && spots.length < 2) spots.push({ ...p.location });
+      if (badly) for (const side of [-3.8, 3.8]) spots.push(plus(main, yawTo(o, main), 0.5, side));
+      for (const spot of [{ ...main }, ...spots]) at(s, 0.72, () => {
+        const from = s.boss.location, far = Math.max(1, flat(from, spot)), yaw = yawTo(from, spot), end = plus(from, yaw, far);
+        mark(s, "disc", "g", end, 0, { long: 2.8, time: 1.5 });
+        show(s, "grenade", "grenade", { ...from, y: s.floor }, yaw, { long: far, wide: 1.9, time: 0.75, life: 1.5 });
+        sound(s, "random.fuse", 1.4, 1.1, end);
+        later(s, 30, () => {
+          attempt(() => s.boss.dimension.spawnParticle("minecraft:large_explosion", { ...end, y: s.floor + 0.6 }));
+          smoke(s, end);
+          sound(s, "random.explode", 1.8, 1.1, end);
+          slam(s, end);
+          strike(s, "g", inDisc(end, 2.8), 14, { from: end, out: 1.6, up: 0.5 });
+        });
+      });
+      at(s, 0.7, () => sound(s, "item.trident.throw", 1.2, 0.8));
+    } },
+  humo: { phase: 2, min: 2, max: 24, w: 2.5, cd: 13, dur: 2.6, rest: 18, cue: [["w", 1.35, [-1.5, 1.6, 0.3]]],
+    run(s) {
+      const e = s.target;
+      bark(s, "smoke", 0.4);
+      at(s, 0.42, () => { smoke(s, s.boss.location); sound(s, "random.fizz", 1.6, 0.7); sound(s, "random.explode", 0.5, 1.8); });
+      at(s, 0.75, () => smoke(s, s.boss.location));
+      at(s, 0.9, () => {
+        // Sale por un costado, a unos pasos y sin nada en medio
+        const here = s.boss.location, goal = e.isValid ? e.location : s.home, back = yawTo(goal, here);
+        const spot = [110, -110, 140, -140, 80, -80, 180, 40, -40].map((turn) => ({ turn: turn * (Math.random() < 0.5 ? 1 : -1) }))
+          .map(({ turn }) => ({ yaw: back + turn, ...reach(s, { ...goal, y: s.floor }, back + turn, 5.4) })).find((q) => q.long > 3.4);
+        if (spot) {
+          const there = plus({ ...goal, y: s.floor }, spot.yaw, spot.long);
+          smoke(s, there);
+          s.boss.teleport(there);
+          face(s, yawTo(there, goal));
+          sound(s, "random.fizz", 1.4, 0.9, there);
         }
       });
-      at(s, 3.1, () => { slam(s, o, 3); show(s, "wave", "g", { ...o, y: s.floor }, 0, { long: 12, time: 0.45 }); strike(s, "g", inDisc(o, 5), 15, { from: o, out: 1.8, up: 0.6 }); });
-    } },
-  relevo: { phase: 2, min: 5, max: 24, w: 2.5, cd: 16, dur: 2.7, rest: 20, cue: [["g", 0.3, [-0.2, 1.5, 1.9]], ["w", 1.62, [1.6, 1.5, 0.2]]],
-    run(s) {
-      const e = s.target, o = s.boss.location;
-      aim(s, 1.3);
-      mark(s, "disc", "g", o, 0, { long: 1.3, time: 1.35 });
-      for (let k = 2; k < 27; k += 2) at(s, k / 20, () => {
-        if (!e.isValid) return;
-        const a = plus(s.boss.location, s.yaw, 1.6, -0.2, 1.4), b = e.location, n = Math.ceil(flat(a, b) / 0.9);
-        for (let i = 0; i <= n; i++) attempt(() => s.boss.dimension.spawnParticle("minecraft:villager_happy", { x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y + 1 - a.y) * i / n, z: a.z + (b.z - a.z) * i / n }));
-      });
+      aim(s, 1.4);
       at(s, 1.4, () => {
-        const here = s.boss.location, there = e.isValid ? e.location : undefined;
-        const d = there ? Math.max(0.1, flat(here, there)) : 99;
-        const wall = there && attempt(() => s.boss.dimension.getBlockFromRay({ ...here, y: here.y + 1.4 }, { x: (there.x - here.x) / d, y: (there.y - here.y) / d, z: (there.z - here.z) / d }, { maxDistance: d, includePassableBlocks: false }));
-        if (!there || d > REACH || wall) { sound(s, "beacon.deactivate", 1.5, 1.3); tell(s, "udaw.veteran.cut"); fallOpen(s, 40); return; }
-        e.teleport(here, { facingLocation: { ...there, y: there.y + 1.5 } });
-        s.boss.teleport({ ...there, y: s.floor });
-        s.yaw = yawTo(there, here);
-        sound(s, "portal.travel", 0.35, 1.8);
-        // Sale de alli hacia quien tenga mas cerca: el que ha cambiado de sitio o alguien que estuviera a su lado
-        const near = s.fighters.find((p) => p.isValid && p.id !== e.id && flat(p.location, there) < 6);
-        face(s, near ? yawTo(there, near.location) : s.yaw);
-        const { long } = reach(s, there, s.yaw, Math.min(7, near ? 2 : d - 1.8));
-        mark(s, "line", "w", there, s.yaw, { long: long + 3.4, wide: 2.4, time: 0.62 });
-        lunge(s, 1.84, 2.04, long);
-        at(s, 1.98, () => { slash(s, "w", 18, 4); slash(s, "w", -18, 4); sound(s, "item.trident.throw", 1.4, 0.9); });
-        at(s, 2.04, () => strike(s, "w", inLine(there, s.yaw, long + 3.4, 2.4), 12));
+        const o = s.boss.location, yaw = s.yaw, { long } = reach(s, o, yaw, 4.6);
+        mark(s, "line", "w", o, yaw, { long: long + 2.4, wide: 2.4, time: 0.46 });
+        lunge(s, 1.68, 1.86, long);
+        at(s, 1.8, () => { slash(s, "w", 0, 4); sound(s, "item.trident.throw", 1.4, 0.9); });
+        at(s, 1.86, () => strike(s, "w", inLine(o, yaw, long + 2.4, 2.4), 12));
       });
-    } },
-  piedras: { phase: 2, min: 0, max: 30, w: 2, cd: 15, dur: 2.5, big: true, cue: [["g", 0.3, [-0.3, 1.9, -1.2]]],
-    run(s) {
-      const yaw = pick([0, 90]), shift = Math.random() * 4.4;
-      const lanes = [-3, -2, -1, 0, 1, 2, 3].map((k) => k * 4.4 + shift - 2.2).filter((side) => Math.abs(side) < 14.5);
-      const zones = lanes.map((side) => {
-        const o = plus(s.home, yaw, -13, side);
-        mark(s, "line", "g", o, yaw, { long: 26, wide: 2.3, time: 1.68 });
-        show(s, "rocks", "solid", { ...o, y: s.floor }, yaw, { time: 1.7, life: 2.3 });
-        return inLine(o, yaw, 26, 2.1);
-      });
-      at(s, 1.7, () => { slam(s, s.boss.location, 2); for (const p of s.fighters) if (p.isValid) sound(s, "mob.wither.break_block", 0.5, 0.9, p.location); strike(s, "g", (l) => zones.some((z) => z(l)), 12, { out: 0.3, up: 0.3 }); });
     } },
 
   // ── III. El estandarte ──
@@ -530,23 +610,23 @@ const ATTACKS = {
         sweep(s, "a", n, (i) => (l) => Math.abs(flat(o, l) - 0.6 - i * v / 20) < 0.32, 10, { from: o, up: 0.4 });
       });
     } },
-  ecos: { phase: 3, min: 0, max: 30, w: 2.2, cd: 18, dur: 3.4, big: true, cue: [["g", 0.42, [-0.4, 3.2, 0.4]]],
+  peloton: { phase: 3, min: 0, max: 30, w: 2.2, cd: 18, dur: 3.4, big: true, cue: [["g", 0.42, [-0.4, 3.2, 0.4]]],
     run(s) {
       const yaw = Math.round(s.yaw / 90) * 90, v = 9, sides = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
       // Tres huecos; uno de ellos siempre cerca de alguien, para que de tiempo a llegar
       const near = Math.max(-5, Math.min(5, Math.round(seen(s.home, yaw, s.target.location).side / 2.5) + pick([-1, 1])));
       const free = new Set([near]);
       while (free.size < 3) free.add(pick(sides));
-      sound(s, "raid.horn", 0.8, 0.7);
+      say(s, "charge1", 2.4, "shout");
+      sound(s, "raid.horn", 0.8, 0.9);
       for (const k of sides) {
         if (free.has(k)) continue;
         const o = plus(s.home, yaw, -14, k * 2.5);
         mark(s, "line", "g", o, yaw, { long: 28, wide: 1.6, time: 1.38 });
-        const kind = pick(["echo0", "echo1"]);
-        show(s, kind, kind, { ...o, y: s.floor }, yaw, { long: v, time: 1.45, life: 1.45 + 27 / v });
+        show(s, "soldier", "soldier", { ...o, y: s.floor }, yaw, { long: v, time: 1.45, life: 2 + 27 / v });
         at(s, 1.45, () => sweep(s, "g", ticks(27 / v), (i) => (l) => { const q = seen(o, yaw, l); return Math.abs(q.far - i * v / 20) < 1 && Math.abs(q.side) < 0.95; }, 11, { from: plus(o, yaw, -2) }));
       }
-      at(s, 1.45, () => { sound(s, "mob.husk.hurt", 1.6, 0.7); sound(s, "mob.zombie_villager.death", 1.2, 0.6); });
+      at(s, 1.45, () => { for (const side of [-8, 0, 8]) sound(s, "mob.pillager.celebrate", 1.2, 0.85 + Math.random() * 0.3, plus(s.home, yaw, -10, side)); });
     } },
   marcha: { phase: 3, min: 0, max: 30, w: 2.5, cd: 17, dur: 4.2, rest: 34, big: true, cue: [["g", 0.5, [0.1, 0.5, 1.3]]],
     run(s) {
@@ -560,7 +640,7 @@ const ATTACKS = {
           ?? { yaw: yawTo(from, s.home), long: 3 };
         legs.push({ ...best, from });
         const leg = legs[i];
-        at(s, 0.1 + i * 0.25, () => { mark(s, "line", "g", leg.from, leg.yaw, { long: leg.long + 0.8, wide: 1.5, time: 1.5 + i * 0.6 - i * 0.25 }); sound(s, "respawn_anchor.charge", 1, 1.4 + i * 0.12); });
+        at(s, 0.1 + i * 0.25, () => { mark(s, "line", "g", leg.from, leg.yaw, { long: leg.long + 0.8, wide: 1.5, time: 1.5 + i * 0.6 - i * 0.25 }); sound(s, "note.bell", 1, 0.8 + i * 0.12); });
         from = plus(from, leg.yaw, leg.long);
       }
       legs.forEach((leg, i) => {
@@ -568,7 +648,7 @@ const ATTACKS = {
         at(s, start, () => {
           const l = s.boss.location, end = plus(leg.from, leg.yaw, leg.long);
           face(s, yawTo(l, end));
-          sound(s, "mob.ravager.roar", 0.8, 1.6);
+          sound(s, "mob.pillager.hurt", 1.4, 0.65);
           s.drive = { ...ahead(s.yaw), speed: flat(l, end) / ticks(time), until: system.currentTick + ticks(time) };
           sweep(s, "g", ticks(time) + 1, () => inPath(s, inLine(leg.from, leg.yaw, leg.long + 0.8, 1.5)), 12, { out: 1.4, up: 0.4 });
         });
@@ -576,7 +656,7 @@ const ATTACKS = {
     } },
   orden: { phase: 3, min: 0, max: 30, w: 0, cd: 999, dur: 9.2, big: true, cue: [["w", 0.3, [-0.1, 3.3, -0.2]], ["a", 0.5, [-0.1, 3.3, -0.2]], ["g", 0.7, [-0.1, 3.3, -0.2]]],
     run(s) {
-      tell(s, "udaw.veteran.order");
+      say(s, "order1", 3, "shout");
       sound(s, "raid.horn", 1.2, 0.6);
       ["w", "w", "a", "g", "w", "a", "a", "g"].forEach((colour, i) => {
         const start = 1.2 + i;
@@ -598,7 +678,7 @@ const ATTACKS = {
           later(s, 18, () => setMove(s, undefined));
         });
       });
-      at(s, 9.15, () => { tell(s, "udaw.veteran.spent"); fallOpen(s, 90); });
+      at(s, 9.15, () => { say(s, "spent1", 3, "pain"); tell(s, "udaw.marshal.spent"); fallOpen(s, 90); });
     } }
 };
 
@@ -662,21 +742,28 @@ function turnPhase(s) {
   s.until = now + 95;
   s.rest = s.until + 8;
   setMove(s, "de_rodillas");
-  sound(s, "mob.husk.death", 1.6, 0.6);
-  tell(s, `udaw.veteran.kneel${s.phase}`);
-  later(s, 48, () => {
-    setPhase(s, s.phase + 1);
-    setMove(s, "levantarse");
-    sound(s, "beacon.activate", 1.6, 0.7);
-    sound(s, "armor.equip_netherite", 1.8, 0.7);
-  });
+  const first = s.phase === 1;
+  if (first) {
+    // Se le parte el escudo
+    sound(s, "random.break", 1.8, 0.6);
+    sound(s, "random.anvil_land", 1, 0.8);
+    attempt(() => s.boss.dimension.spawnParticle("minecraft:critical_hit_emitter", plus(s.boss.location, s.yaw, 0.7, 0.4, 1.2)));
+    setPhase(s, 2);
+  } else {
+    // Tira la pistola, ya sin balas
+    attempt(() => s.boss.setProperty("udaw:armed", false));
+    sound(s, "random.anvil_land", 0.6, 1.6);
+    later(s, 50, () => { setPhase(s, 3); attempt(() => s.boss.setProperty("udaw:armed", true)); });
+  }
+  const kind = first ? "shield" : "flag";
+  say(s, `${kind}1`, 2.3, "pain");
+  later(s, 48, () => { setMove(s, "levantarse"); sound(s, "armor.equip_iron", 1.8, 0.7); });
   later(s, 72, () => {
-    sound(s, "mob.ravager.roar", 1.6, 0.8);
-    show(s, "wave", "g", { ...s.boss.location, y: s.floor }, 0, { long: 16, time: 0.6 });
-    souls(s);
+    say(s, `${kind}2`, 3, "shout");
+    if (!first) sound(s, "raid.horn", 0.9, 0.8);
+    show(s, "wave", "w", { ...s.boss.location, y: s.floor }, 0, { long: 16, time: 0.6 });
     shake(s, s.boss.location, 0.4, 24);
     for (const p of s.fighters) if (p.isValid && flat(p.location, s.boss.location) < 6) push(p, s.boss.location, 1.6, 0.4);
-    tell(s, `udaw.veteran.rise${s.phase}`);
   });
   later(s, 90, () => setMove(s, undefined));
   later(s, 94, () => { s.mode = "fight"; });
@@ -684,39 +771,41 @@ function turnPhase(s) {
 
 const setPhase = (s, phase) => { s.phase = phase; s.cd = {}; attempt(() => s.boss.setProperty("udaw:phase", phase)); };
 
-/** La magia que se le escapa del cuerpo. */
-const souls = (s) => attempt(() => s.boss.dimension.spawnParticle("udaw:veteran_souls", { ...s.boss.location, y: s.boss.location.y + 0.4 }));
-
-/** Por fin cae. Con el se cierra el vortice de la fortaleza. */
+/** Cae. Con el se cierra el vortice de la fortaleza, que es lo que el no queria. */
 function finish(s) {
   interrupt(s);
   s.mode = "end";
   s.until = Infinity;
   setMove(s, "de_rodillas");
-  tell(s, "udaw.veteran.end");
-  sound(s, "mob.husk.death", 1.8, 0.5);
   const v = vortexAt(), l = s.boss.location, mine = v && flat(v, l) < 40 && Math.abs(v.y - l.y) < 24;
-  for (let i = 0; i < 6; i++) later(s, 14 + i * 12, () => {
-    show(s, "wave", "g", { ...l, y: s.floor }, 0, { long: 5 + i * 2, time: 0.7 });
-    souls(s);
-    sound(s, "respawn_anchor.deplete", 1.2, 0.6 + i * 0.12);
+  // Lejos de su vortice no tiene de que avisar
+  const words = mine ? [1, 2, 3, 4] : [1], each = 62, last = 10 + words.length * each;
+  words.forEach((n, i) => later(s, 10 + i * each, () => say(s, `end${n}`, 3.2, i ? "talk" : "pain")));
+  if (mine) for (let i = 0; i < 6; i++) later(s, last - 76 + i * 12, () => {
+    show(s, "wave", "g", { ...v, y: s.floor }, 0, { long: 5 + i * 2, time: 0.7 });
+    sound(s, "respawn_anchor.deplete", 1.2, 0.6 + i * 0.12, v);
   });
-  later(s, 96, () => {
+  later(s, last, () => {
     if (mine) {
       sealVortex();
       attempt(() => s.boss.dimension.spawnParticle("minecraft:huge_explosion_emitter", v));
       sound(s, "beacon.deactivate", 3, 0.5, v);
+      // Lo que tenia sujeto se va a otra parte
+      system.runTimeout(() => {
+        for (const p of world.getAllPlayers()) attempt(() => p.dimension.playSound("portal.travel", p.location, { volume: 0.25, pitch: 0.5 }));
+        world.sendMessage(t("udaw.marshal.after"));
+      }, 110);
     }
     shake(s, l, 0.6, 40);
-    world.sendMessage(t(mine ? "udaw.veteran.sealed" : "udaw.veteran.defeated"));
+    world.sendMessage(t(mine ? "udaw.marshal.sealed" : "udaw.marshal.defeated"));
   });
   // Aparte de lo anterior: pase lo que pase, tiene que morir
-  later(s, 97, () => {
+  later(s, last + 1, () => {
     s.over = true;
     const by = s.lastHitBy?.isValid ? { damagingEntity: s.lastHitBy } : {};
     attempt(() => s.boss.applyDamage(100000, { cause: EntityDamageCause.override, ...by }));
   });
-  for (const wait of [100, 140]) later(s, wait, () => attempt(() => s.boss.kill()));
+  for (const wait of [4, 44]) later(s, last + wait, () => attempt(() => s.boss.kill()));
 }
 
 function fallAsleep(s) {
@@ -728,33 +817,50 @@ function fallAsleep(s) {
   stopMusic(s);
   attempt(() => s.boss.triggerEvent("udaw:rest"));
   attempt(() => s.boss.teleport(s.home));
-  setMove(s, "de_rodillas");
+  s.speech = undefined;
+  setMove(s, "espera");
   // Recupera la vida, pero no las fases ya ganadas
   const h = health(s.boss), top = h.effectiveMax * [1, ...PHASE_FLOOR][s.phase - 1];
   if (h.currentValue > 2) h.setCurrentValue(Math.max(h.currentValue, Math.min(top, h.effectiveMax)));
 }
 
-/** En creativo no se levanta: que no parezca que esta roto. */
+/** Con quien esta en creativo no pelea: que no parezca que esta roto. */
 function warnCreative(s) {
   for (const p of s.boss.dimension.getPlayers({ location: s.boss.location, maxDistance: WAKE, gameMode: GameMode.Creative })) {
-    attempt(() => p.onScreenDisplay.setActionBar(t("udaw.veteran.creative")));
+    attempt(() => p.onScreenDisplay.setActionBar(t("udaw.marshal.creative")));
   }
 }
 
-function wakeUp(s) {
+/** Primero habla. La primera vez, todo; si ya se han visto, una frase. Pegarle lo corta. */
+function parley(s) {
+  s.mode = "parley";
+  s.floor = s.boss.location.y;
+  s.alone = 0;
+  s.roused = false;
+  const met = !!s.boss.getDynamicProperty(MET);
+  const words = met ? [oneOf(s, "again")] : Array.from({ length: LINES.intro }, (_, i) => `intro${i + 1}`);
+  words.forEach((line, i) => later(s, 1 + i * 66, () => say(s, line, 3.3)));
+  later(s, 1 + words.length * 66, () => wakeUp(s));
+}
+
+/** Saluda con el sable y empieza la pelea. */
+function wakeUp(s, rushed = false) {
+  interrupt(s);
   s.mode = "turn";
   s.floor = s.boss.location.y;
-  s.until = system.currentTick + 46;
+  s.until = system.currentTick + 48;
   s.rest = s.until + 6;
   s.alone = 0;
+  s.nearAt = system.currentTick;
+  attempt(() => s.boss.setDynamicProperty(MET, true));
   attempt(() => s.boss.triggerEvent("udaw:awaken"));
   if (s.target?.isValid) face(s, yawTo(s.boss.location, s.target.location));
-  setMove(s, "levantarse");
-  sound(s, "armor.equip_netherite", 1.8, 0.6);
-  sound(s, "mob.husk.ambient", 1.8, 0.6);
-  tell(s, "udaw.veteran.wake");
-  later(s, 40, () => setMove(s, undefined));
-  later(s, 45, () => { s.mode = "fight"; });
+  if (rushed) say(s, "rush1", 2.4, "shout");
+  setMove(s, "saludo");
+  sound(s, "armor.equip_iron", 1.8, 0.7);
+  later(s, 28, () => sound(s, "item.trident.throw", 1.5, 0.8));
+  later(s, 45, () => setMove(s, undefined));
+  later(s, 47, () => { s.mode = "fight"; });
 }
 
 function step(s) {
@@ -770,22 +876,32 @@ function step(s) {
   for (const q of due) {
     if (!boss.isValid) return;
     if (s.round !== round) break;
-    try { q.fn(); } catch (e) { console.warn(`[veterano] ${e}`); }      // un fallo no se lleva por delante lo demas
+    try { q.fn(); } catch (e) { console.warn(`[mariscal] ${e}`); }      // un fallo no se lleva por delante lo demas
   }
   if (!boss.isValid) return;
 
   if (s.mode === "sleep") {
     s.fighters.sort((a, b) => flat(a.location, boss.location) - flat(b.location, boss.location));
     const p = s.fighters[0];
-    if (p?.isValid && (s.roused || (flat(p.location, boss.location) < WAKE && Math.abs(p.location.y - boss.location.y) < 4))) { s.target = p; wakeUp(s); }
+    if (p?.isValid && (s.roused || (flat(p.location, boss.location) < WAKE && Math.abs(p.location.y - boss.location.y) < 4))) { s.target = p; if (s.roused) wakeUp(s, true); else parley(s); }
     s.roused = false;
     if (now % 40 === 0 && s.mode === "sleep") warnCreative(s);
     return;
   }
+  speak(s);
   if (s.mode === "end") return drive(s, 0, 0);
   if (!s.fighters.length) { if (!s.forced && ++s.alone > ALONE) return fallAsleep(s); } else s.alone = 0;
   s.crowd = Math.max(1, s.fighters.length);
+  if (s.mode === "parley") {
+    // Sigue con la mirada a quien tenga delante
+    const p = s.fighters.find((q) => q.isValid);
+    if (!p) return s.alone > 60 ? fallAsleep(s) : undefined;
+    if (!s.target?.isValid) s.target = p;
+    face(s, yawTo(boss.location, s.target.location), 5);
+    return s.roused ? wakeUp(s, true) : drive(s, 0, 0);
+  }
   if (s.mode === "turn") return drive(s, 0, 0);
+  if (now % 20 === 0) remark(s);
 
   const h = health(boss);
   if (s.fallen || (s.phase === 3 && h.currentValue <= 1.5)) return finish(s);
@@ -800,7 +916,7 @@ function step(s) {
     pickTarget(s);
     return begin(s, "orden");
   }
-  if (s.broken) { s.broken = false; sound(s, "random.anvil_land", 1.2, 0.7); tell(s, "udaw.veteran.broken"); return fallOpen(s, POSTURE.down); }
+  if (s.broken) { s.broken = false; sound(s, "random.anvil_land", 1.2, 0.7); bark(s, "broken", 0.7, "pain", 60); tell(s, "udaw.marshal.broken"); return fallOpen(s, POSTURE.down); }
   if (s.posture > 0 && now - s.postureAt > 80) s.posture = Math.max(0, s.posture - 0.2);
 
   if (now < s.until) {
@@ -840,7 +956,7 @@ function stopMusic(s) {
   s.music.clear();
 }
 function updateMusic(s) {
-  if (s.mode === "sleep" || s.mode === "end") return stopMusic(s);
+  if (["sleep", "parley", "end"].includes(s.mode)) return stopMusic(s);
   const here = new Set(s.fighters?.map((p) => p.id));
   for (const p of world.getAllPlayers()) {
     if (here.has(p.id) && !s.music.has(p.id)) { attempt(() => p.playMusic(MUSIC, { loop: true, volume: 0.8, fade: 0.8 })); s.music.add(p.id); }
@@ -857,10 +973,11 @@ function register(boss) {
     boss, home, floor: boss.location.y, yaw: boss.getRotation().y, phase: boss.getProperty("udaw:phase") ?? 1, mode: "sleep",
     queue: [], round: 0, fx: new Map(), cd: {}, grudges: new Map(), music: new Set(), fighters: undefined, target: undefined, targetUntil: 0,
     began: 0, until: 0, rest: 0, aim: 0, drive: undefined, last: "", wasBig: false, posture: 0, postureAt: 0, broken: false, down: 0,
-    parry: 0, shot: -999, stuck: 0, alone: 0, crowd: 1, pending: false, order: false, fallen: false, over: false
+    parry: 0, shot: -999, stuck: 0, alone: 0, crowd: 1, pending: false, order: false, fallen: false, over: false,
+    speech: undefined, spoke: -999, hint: 0, said: {}, nearAt: 0
   };
   bosses.set(boss.id, s);
-  setMove(s, "de_rodillas");
+  setMove(s, "espera");
   attempt(() => boss.setProperty("udaw:armed", true));
   return s;
 }
@@ -875,7 +992,7 @@ function forget(id) {
 system.runInterval(() => {
   for (const [id, s] of bosses) {
     if (!s.boss.isValid) { forget(id); continue; }
-    try { step(s); if (system.currentTick % 20 === 0) updateMusic(s); } catch (e) { console.warn(`[veterano] ${e}`); }
+    try { step(s); if (system.currentTick % 20 === 0) updateMusic(s); } catch (e) { console.warn(`[mariscal] ${e}`); }
   }
 }, 1);
 system.runInterval(() => {
@@ -887,7 +1004,7 @@ try {
   world.afterEvents.entityLoad.subscribe((ev) => { attempt(() => register(ev.entity)); });
   world.afterEvents.entityRemove.subscribe((ev) => forget(ev.removedEntityId));
 } catch (error) {
-  console.warn(`[event] Could not subscribe to veteran entity events: ${error}`);
+  console.warn(`[event] Could not subscribe to marshal entity events: ${error}`);
 }
 
 // ───────── Recibir daño ─────────
@@ -897,7 +1014,7 @@ function soften(ev) {
   const s = bosses.get(ev.hurtEntity.id);
   if (!s || s.over || ALWAYS.has(ev.damageSource.cause)) return;
   const boss = s.boss, attacker = ev.damageSource.damagingEntity, now = system.currentTick;
-  if (s.mode === "sleep") { s.roused = true; ev.cancel = true; return; }
+  if (s.mode === "sleep" || s.mode === "parley") { if (attacker?.typeId === "minecraft:player") s.roused = true; ev.cancel = true; return; }
   if (s.mode !== "fight") { ev.cancel = true; return; }
   if (attacker?.isValid) {
     const l = attacker.location, d = flat(l, boss.location);
@@ -946,8 +1063,12 @@ try {
     g.swing = system.currentTick;
   });
   world.afterEvents.playerLeave.subscribe((ev) => guards.delete(ev.playerId));
+  world.afterEvents.entityDie.subscribe((ev) => {
+    const s = bosses.get(attempt(() => ev.damageSource.damagingEntity?.id));
+    if (s) bark(s, "kill", 1, "talk", 40);
+  }, { entityTypes: ["minecraft:player"] });
 } catch (error) {
-  console.warn(`[event] Could not subscribe to veteran combat events: ${error}`);
+  console.warn(`[event] Could not subscribe to marshal combat events: ${error}`);
 }
 
 // ───────── Prueba ─────────
@@ -957,20 +1078,21 @@ function test(player, words) {
   if (!words[0]) {
     const v = player.getViewDirection(), l = player.location, d = Math.hypot(v.x, v.z) || 1;
     dimension.spawnEntity(BOSS, { x: l.x + v.x / d * 6, y: l.y, z: l.z + v.z / d * 6 });
-    player.sendMessage(t("udaw.veteran.placed"));
+    player.sendMessage(t("udaw.marshal.placed"));
     return;
   }
   const s = near && register(near);
-  if (!s) return player.sendMessage(t("udaw.veteran.none"));
+  if (!s) return player.sendMessage(t("udaw.marshal.none"));
   if (/^(fase|phase)$/.test(words[0]) && /^[123]$/.test(words[1] ?? "")) {
     const phase = Number(words[1]), h = health(s.boss);
     interrupt(s);
     setPhase(s, phase);
     s.boss.setDynamicProperty(ORDER, undefined);
     h.setCurrentValue(h.effectiveMax * [1, ...PHASE_FLOOR][phase - 1]);
-    setMove(s, s.mode === "sleep" ? "de_rodillas" : undefined);
+    setMove(s, s.mode === "sleep" ? "espera" : undefined);
     s.until = 0;
     s.pending = false;
+    if (s.mode === "parley") return wakeUp(s);
     if (s.mode !== "sleep") s.mode = "fight";
     return;
   }
@@ -993,9 +1115,9 @@ function test(player, words) {
 
 try {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
-    if (ev.id !== "udaw:veteran" || ev.sourceEntity?.typeId !== "minecraft:player") return;
+    if (ev.id !== "udaw:marshal" || ev.sourceEntity?.typeId !== "minecraft:player") return;
     const player = /** @type {import("@minecraft/server").Player} */ (ev.sourceEntity);
-    try { test(player, ev.message.trim().split(/\s+/).filter(Boolean)); } catch (e) { player.sendMessage(`[veterano] ${e}`); }
+    try { test(player, ev.message.trim().split(/\s+/).filter(Boolean)); } catch (e) { player.sendMessage(`[mariscal] ${e}`); }
   });
 } catch (error) {
   console.warn(`[event] Could not subscribe to scriptEventReceive: ${error}`);

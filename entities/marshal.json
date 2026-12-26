@@ -2,7 +2,7 @@
   "format_version": "1.21.0",
   "minecraft:entity": {
     "description": {
-      "identifier": "udaw:veteran",
+      "identifier": "udaw:marshal",
       "is_spawnable": false,
       "is_summonable": true,
       "properties": {
@@ -21,7 +21,7 @@
             0,
             40
           ],
-          "default": 28,
+          "default": 31,
           "client_sync": true
         },
         "udaw:armed": {
@@ -42,8 +42,8 @@
     "components": {
       "minecraft:type_family": {
         "family": [
-          "udaw_veteran",
-          "undead",
+          "udaw_marshal",
+          "illager",
           "monster",
           "mob"
         ]
@@ -84,7 +84,7 @@
         "on_death": "400"
       },
       "minecraft:loot": {
-        "table": "loot_tables/entities/veteran.json"
+        "table": "loot_tables/entities/marshal.json"
       },
       "minecraft:damage_sensor": {
         "triggers": [

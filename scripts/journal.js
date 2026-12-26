@@ -20,7 +20,7 @@ import { resolveAttacker } from "./globalVar/zombies.js";
 
 const ITEM = "udaw:journal";
 const SAVE_KEY = "udaw:journal", GIVEN_KEY = "udaw:journal_given";
-const SLOT = { tabs: 0, prev: 5, next: 6, title: 7, subtitle: 8, picture: 9, caption: 10, body: 11, note: 12, pageLeft: 13, pageRight: 14, rows: 15 };
+const SLOT = { tabs: 0, prev: 6, next: 7, title: 8, subtitle: 9, picture: 10, caption: 11, body: 12, note: 13, pageLeft: 14, pageRight: 15, rows: 16 };
 const ROWS = 17;                        // 8 a la izquierda y 9 a la derecha
 const LOOK_EVERY = 20, LOOK_RANGE = 24; // mirar a una criatura la apunta
 const AREA_EVERY = 100;
@@ -200,11 +200,11 @@ export function compose(journal, view) {
   if (view.entry === undefined) {
     slots[SLOT.title] = [t(`udaw.journal.tab_${view.section}`)];
     const known = entries.filter((e) => journal.has(e.id)).length;
-    slots[SLOT.subtitle] = [t("udaw.journal.pages", known, entries.length)];
+    slots[SLOT.subtitle] = [SECTIONS[view.section].credits ? "Caracol Studios" : t("udaw.journal.pages", known, entries.length)];
     entries.slice(view.spread * ROWS, (view.spread + 1) * ROWS).forEach((e, i) => {
       if (!journal.has(e.id)) return void (slots[SLOT.rows + i] = ["§8???"]);
       const title = key(e.id, "title").rawtext[0];
-      slots[SLOT.rows + i] = [journal.read.has(e.id) ? { rawtext: [title] } : { rawtext: [{ text: "§4* §r" }, title] }];
+      slots[SLOT.rows + i] = [e.role || journal.read.has(e.id) ? { rawtext: [title] } : { rawtext: [{ text: "§4* §r" }, title] }];
       targets[SLOT.rows + i] = { section: view.section, entry: e.id };
     });
     return { slots, targets };
@@ -215,6 +215,7 @@ export function compose(journal, view) {
   slots[SLOT.subtitle] = [t(`udaw.journal.tab_${view.section}`)];
   slots[SLOT.picture] = ["", entry.picture ?? entry.id];
   if (entry.mob) slots[SLOT.caption] = [entry.ally ? t("udaw.journal.ally") : t("udaw.journal.defeated", count)];
+  if (entry.role) slots[SLOT.caption] = [t(`udaw.journal.role_${entry.role}`)];
   slots[SLOT.body] = [key(entry.id, "text")];
   slots[SLOT.note] = [entry.mob && !entry.ally && !count ? t("udaw.journal.undefeated") : key(entry.id, "note")];
   return { slots, targets };

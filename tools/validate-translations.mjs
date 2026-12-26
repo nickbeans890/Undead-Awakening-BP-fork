@@ -114,6 +114,7 @@ const TRANSLATION_NS = [
  */
 const SOUND_IDS = new Set([
     "udaw.ghosts_n_heroes",
+    "udaw.white_limestone",
 ]);
 
 function isTranslationKey(key) {

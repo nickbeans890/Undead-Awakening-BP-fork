@@ -15,6 +15,7 @@
 const mob = (id, ...types) => ({ id, mob: types.length ? types : [`udaw:${id}`] });
 const ally = (id) => ({ ...mob(id), ally: true });
 const item = (id, ...items) => ({ id, item: items });
+const credit = (name, role) => ({ id: `c_${name}`, always: true, role });
 
 export const SECTIONS = [
   { // Historia
@@ -75,6 +76,16 @@ export const SECTIONS = [
     entries: [
       { id: "t_infection", always: true }, { id: "t_horde", always: true }, { id: "t_night", always: true },
       { id: "t_guns", always: true }, { id: "t_allies", always: true }
+    ]
+  },
+  { // Creditos: siempre a la vista, no son paginas por descubrir
+    credits: true,
+    entries: [
+      credit("team", "team"),
+      credit("pingu", "models"), credit("aaymann", "models"), credit("spacemarine32", "models"),
+      credit("bobjt", "music"),
+      credit("nick30004", "code"), credit("folkor", "code"), credit("clubex", "code"),
+      credit("borox", "tester")
     ]
   }
 ];

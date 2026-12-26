@@ -25,7 +25,7 @@ import { gunBlast, impactDust } from "../fx.js";
 import { sealVortex, vortexAt } from "./fortress.js";
 
 const BOSS = "udaw:marshal", FX = "udaw:marshal_fx";
-const MUSIC = "music.game.endboss";
+const MUSIC = "udaw.white_limestone";              // BOBJT
 const HOME = "udaw:home", ORDER = "udaw:order", MET = "udaw:met";      // en la propia entidad
 
 // ───────── Ajustes ─────────
@@ -117,9 +117,16 @@ function say(s, line, seconds = 3, voice = "talk") {
 /** El texto de la barra se borra solo a los dos segundos: se repite mientras dure la frase. */
 function speak(s) {
   const now = system.currentTick;
-  if (!s.speech) return;
+  if (!s.speech) return nameMusic(s, now);
   if (now >= s.speech.until) { s.speech = undefined; return; }
   if (now >= s.hint && (now - s.spoke) % 10 === 0) caption(s, s.speech.message);
+}
+/** El titulo del tema, a quien acaba de empezar a oirlo y cuando no tape nada. */
+function nameMusic(s, now) {
+  if (!s.untitled.size || now < s.hint) return;
+  for (const p of s.fighters) if (s.untitled.has(p.id)) attempt(() => p.onScreenDisplay.setActionBar(t("udaw.marshal.music")));
+  s.untitled.clear();
+  s.spoke = now;                                     // que no lo pise una frase suelta
 }
 /** Una al azar de las de ese tipo, sin repetir la ultima. */
 function oneOf(s, kind) {
@@ -954,12 +961,13 @@ function step(s) {
 function stopMusic(s) {
   for (const p of world.getAllPlayers()) if (s.music.has(p.id)) attempt(() => p.stopMusic());
   s.music.clear();
+  s.untitled.clear();
 }
 function updateMusic(s) {
   if (["sleep", "parley", "end"].includes(s.mode)) return stopMusic(s);
   const here = new Set(s.fighters?.map((p) => p.id));
   for (const p of world.getAllPlayers()) {
-    if (here.has(p.id) && !s.music.has(p.id)) { attempt(() => p.playMusic(MUSIC, { loop: true, volume: 0.8, fade: 0.8 })); s.music.add(p.id); }
+    if (here.has(p.id) && !s.music.has(p.id)) { attempt(() => p.playMusic(MUSIC, { loop: true, volume: 1, fade: 0.8 })); s.music.add(p.id); s.untitled.add(p.id); }
     if (!here.has(p.id) && s.music.has(p.id)) { attempt(() => p.stopMusic()); s.music.delete(p.id); }
   }
 }
@@ -974,7 +982,7 @@ function register(boss) {
     queue: [], round: 0, fx: new Map(), cd: {}, grudges: new Map(), music: new Set(), fighters: undefined, target: undefined, targetUntil: 0,
     began: 0, until: 0, rest: 0, aim: 0, drive: undefined, last: "", wasBig: false, posture: 0, postureAt: 0, broken: false, down: 0,
     parry: 0, shot: -999, stuck: 0, alone: 0, crowd: 1, pending: false, order: false, fallen: false, over: false,
-    speech: undefined, spoke: -999, hint: 0, said: {}, nearAt: 0
+    speech: undefined, spoke: -999, hint: 0, untitled: new Set(), said: {}, nearAt: 0
   };
   bosses.set(boss.id, s);
   setMove(s, "espera");

@@ -4,6 +4,10 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Musica del Mariscal y creditos en el diario
+- La pelea contra El Mariscal tiene su propio tema: White Limestone, de BOBJT. El titulo sale en la barra cuando empieza y nadie esta hablando.
+- Sexta pestaña del diario, **Creditos**: una pagina por persona con su retrato y lo que hace. Siempre esta a la vista y no cuenta como paginas por descubrir.
+
 ### Fortaleza: por dentro y con luz (`tools/build-fortress.py`)
 - El castillo ahora tiene habitaciones: armeria, cuerpo de guardia, despensa, cocina, cinco dormitorios, el cuarto del oficial, sala comun, biblioteca, cuarto del comandante, taller, polvorin y laboratorio. En los patios, huerto, pozo, lena, herreria, carros y unas tumbas abiertas.
 - Todo sitio donde cabe un zombi tiene luz de 9 o mas (los zombis aparecen con 8 o menos), tambien en los adarves, los tejados y hasta la linea de estacas. El generador lo calcula y rellena con bloques de luz lo que no alcanzan las lamparas.

@@ -15,6 +15,7 @@ import { ActionFormData, FormCancelationReason, uiManager } from "@minecraft/ser
 import { t } from "./i18n.js";
 import { SECTIONS } from "./journal_pages.js";
 import { isMisty } from "./mist.js";
+import { isSilent } from "./silence.js";
 import { hearsBattle } from "./distant_battle.js";
 import { resolveAttacker } from "./globalVar/zombies.js";
 
@@ -102,6 +103,7 @@ function checkArea(player, journal) {
     if (dimension.getEntities({ type: place.near, location, maxDistance: place.range, closest: 1 }).length) return discover(player, place.id);
   }
   if (dimension.id !== "minecraft:overworld") return;
+  if (!journal.has("silence") && isSilent()) return discover(player, "silence");
   if (!journal.has("mist") && isMisty()) return discover(player, "mist");
   if (!journal.has("battle") && hearsBattle(player)) discover(player, "battle");
 }

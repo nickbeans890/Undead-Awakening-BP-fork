@@ -12,6 +12,9 @@ const CAPTAIN_PROPERTY = "udaw:captain";
 const MOUNT_PROPERTY = "udaw:mount_enabled";
 const MOUNTED_MOVING_PROPERTY = "udaw:mounted_moving";
 
+// Los que marchan con una caravana: los dirige caravan.js
+const ESCORT_TAG = "udaw_escort";
+
 const MAX_SQUAD = 5;
 const SQUAD_RADIUS = 32;
 const SQUAD_KEEP_RADIUS = 48;
@@ -918,7 +921,7 @@ function updateSquads() {
                 if (!list || list.length === 0) continue;
                 const map = bucket(player.dimension.id);
                 for (const guard of list) {
-                    if (!isAlive(guard)) continue;
+                    if (!isAlive(guard) || guard.hasTag(ESCORT_TAG)) continue;
                     if (!map.has(guard.id)) map.set(guard.id, guard);
                 }
             } catch (_) {}
@@ -936,7 +939,7 @@ function updateSquads() {
                     if (!list || list.length === 0) continue;
                     const map = bucket(dimId);
                     for (const guard of list) {
-                        if (!isAlive(guard)) continue;
+                        if (!isAlive(guard) || guard.hasTag(ESCORT_TAG)) continue;
                         if (!map.has(guard.id)) map.set(guard.id, guard);
                     }
                 } catch (_) {}

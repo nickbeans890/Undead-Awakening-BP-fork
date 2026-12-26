@@ -1,0 +1,124 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:caravan",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "udaw:rolling": {
+          "type": "bool",
+          "client_sync": true,
+          "default": false
+        },
+        "udaw:tilt": {
+          "type": "float",
+          "range": [
+            -30.0,
+            30.0
+          ],
+          "client_sync": true,
+          "default": 0.0
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:shop": {
+        "minecraft:economy_trade_table": {
+          "display_name": "entity.udaw:caravan.name",
+          "table": "trading/economy_trades/udaw_caravan.json",
+          "new_screen": true
+        },
+        "minecraft:behavior.trade_with_player": {
+          "priority": 1
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "udaw_caravan",
+          "villager"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 1.6,
+        "height": 2.0
+      },
+      "minecraft:health": {
+        "value": 120,
+        "max": 120
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:movement": {
+        "value": 0
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:persistent": {},
+      "minecraft:breathable": {
+        "breathes_water": true,
+        "breathes_air": true,
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "udaw_squad"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "udaw_musket_ball"
+                  }
+                ]
+              }
+            },
+            "deals_damage": "no"
+          },
+          {
+            "cause": "suffocation",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "cause": "drowning",
+            "deals_damage": "no"
+          }
+        ]
+      }
+    },
+    "events": {
+      "udaw:open": {
+        "add": {
+          "component_groups": [
+            "udaw:shop"
+          ]
+        }
+      }
+    }
+  }
+}

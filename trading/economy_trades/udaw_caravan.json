@@ -1,0 +1,144 @@
+{
+  "tiers": [
+    {
+      "trades": [
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 2
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:gunpowder",
+              "quantity": 6
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 8,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:iron_nugget",
+              "quantity": 12
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 8,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 3
+            }
+          ],
+          "gives": [
+            {
+              "item": "udaw:oil_bottle",
+              "quantity": 2
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 4,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 6
+            }
+          ],
+          "gives": [
+            {
+              "item": "udaw:plate_fragment",
+              "quantity": 1
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 4,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 12
+            }
+          ],
+          "gives": [
+            {
+              "item": "udaw:halberd",
+              "quantity": 1
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 1,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 18
+            }
+          ],
+          "gives": [
+            {
+              "item": "udaw:flintlockgun",
+              "quantity": 1
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 1,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 28
+            }
+          ],
+          "gives": [
+            {
+              "item": "udaw:battle_horn",
+              "quantity": 1
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 1,
+          "reward_exp": true
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:rotten_flesh",
+              "quantity": 24
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "trader_exp": 0,
+          "max_uses": 12,
+          "reward_exp": true
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,19 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Despues del vortice: dos sucesos nuevos
+Solo pasan con el vortice cerrado. En pacifico, ninguno.
+- **La reconquista** (`scripts/entities/caravan.js`): suena un cuerno y una caravana (carro, mula, carretero y cinco soldados) pide escolta hasta una aldea. Cada 4 a 6 dias, de dia, si hay una aldea conocida cerca (se apunta sola al pasar por ella).
+  - El carro solo avanza con un jugador a menos de 26 bloques. Rodea muros, evita el agua si puede y vadea si no hay otro paso.
+  - Hasta tres emboscadas por el camino, mayores cuantos mas jugadores haya. Al acabar, los soldados vuelven a su sitio.
+  - Al llegar: suministros segun como venga el carro, mejores precios dos dias, hasta seis soldados de guardia y la aldea queda **protegida** (no nacen zombis en ella; los asedios si la atacan). El carro vende durante un dia.
+  - Si se rompe el carro se pierde la mision y casi toda la carga.
+  - Los jugadores y las balas de los soldados no dañan el carro.
+- **La noche en silencio** (`scripts/silence.js`): una noche sin zombis, con niebla y una campana lejos. A la siguiente, al anochecer, vuelven todos juntos y del mismo lado. Al menos 8 dias entre una y otra. Los que tienen nombre y los de un asedio no desaparecen.
+- Pruebas: `/scriptevent udaw:caravan` (cerca de una aldea), `/scriptevent udaw:silence` (otra vez para quitarla) y `/scriptevent udaw:silence return`.
+- Dos paginas nuevas en el diario. Spacemarine32 sale tambien como constructor en los creditos.
+- Corregido: el Cuerno de guerra pedia un sonido que no existe en Bedrock; ahora usa `horn.call.0`.
+
 ### Musica del Mariscal y creditos en el diario
 - La pelea contra El Mariscal tiene su propio tema: White Limestone, de BOBJT. El titulo sale en la barra cuando empieza y nadie esta hablando.
 - Sexta pestaña del diario, **Creditos**: una pagina por persona con su retrato y lo que hace. Siempre esta a la vista y no cuenta como paginas por descubrir.

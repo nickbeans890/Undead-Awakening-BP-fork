@@ -109,6 +109,9 @@ export function vortexAt() {
   return { x: site.x + x + 0.5, y: site.y + y + 0.5, z: site.z + z + 0.5, built: !!site.built };
 }
 
+/** ¿Lo ha cerrado ya alguien? */
+export const isVortexSealed = () => world.getDynamicProperty(SEALED) === true;
+
 /** Cierra el vortice para siempre: se va el y se va su luz. */
 export function sealVortex() {
   world.setDynamicProperty(SEALED, true);
@@ -128,7 +131,7 @@ function isLoaded(dimension, { from, to }) {
 }
 
 /** Hace `work` con esa zona cargada. Devuelve undefined si no se pudo cargar. */
-async function withArea(name, area, work) {
+export async function withArea(name, area, work) {
   const dimension = overworld(), manager = attempt(() => world.tickingAreaManager), id = AREA + name;
   const options = { dimension, ...area };
   let done = isLoaded(dimension, area);
@@ -147,7 +150,7 @@ async function withArea(name, area, work) {
 
 // ───────── Buscar el sitio ─────────
 /** Altura del suelo en una columna, sin contar arboles ni plantas. */
-function column(dimension, x, z) {
+export function column(dimension, x, z) {
   const top = dimension.getTopmostBlock({ x, z });
   if (!top) return undefined;
   let block = top;

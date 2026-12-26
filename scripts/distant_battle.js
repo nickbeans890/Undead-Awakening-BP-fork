@@ -7,6 +7,7 @@
 
 import { world, system } from "@minecraft/server";
 import { isMisty } from "./mist.js";
+import { isSilent } from "./silence.js";
 
 const NEXT_KEY = "udaw:battle_next";
 
@@ -115,7 +116,7 @@ system.runInterval(() => {
 system.runInterval(() => {
   attempt(() => {
     const time = world.getTimeOfDay();
-    if (battle || time < NIGHT[0] || time > NIGHT[1]) return;
+    if (battle || isSilent() || time < NIGHT[0] || time > NIGHT[1]) return;
     if (Math.random() >= (isMisty() ? MIST_CHANCE : CHANCE)) return;
     const now = world.getAbsoluteTime(), next = world.getDynamicProperty(NEXT_KEY) ?? 0;
     // Si alguien atraso el reloj del mundo, la espera guardada no vale

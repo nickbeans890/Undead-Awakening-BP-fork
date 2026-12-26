@@ -100,19 +100,35 @@
           "rider_can_interact": false,
           "seats": [
             {
-              "position": [1, 0, 0.45],
+              "position": [
+                1,
+                0,
+                0.45
+              ],
               "lock_rider_rotation": 0
             },
             {
-              "position": [-1, 0, 0.45],
+              "position": [
+                -1,
+                0,
+                0.45
+              ],
               "lock_rider_rotation": 0
             },
             {
-              "position": [2, 0, -0.45],
+              "position": [
+                2,
+                0,
+                -0.45
+              ],
               "lock_rider_rotation": 0
             },
             {
-              "position": [-2, 0, -0.45],
+              "position": [
+                -2,
+                0,
+                -0.45
+              ],
               "lock_rider_rotation": 0
             }
           ]
@@ -126,13 +142,147 @@
           "start_delay": 0,
           "max_failed_attempts": 20
         }
+      },
+      "udaw:escort": {
+        "minecraft:attack": {
+          "damage": 0
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 3,
+          "track_target": true,
+          "reach_multiplier": 0.0,
+          "cooldown_time": 60,
+          "speed_multiplier": 0.75
+        }
+      },
+      "udaw:escort_post_0": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_escort_0"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:escort_post_1": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_escort_1"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:escort_post_2": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_escort_2"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:escort_post_3": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_escort_3"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:escort_post_4": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_escort_4"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
+      },
+      "udaw:escort_post_5": {
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 1,
+          "must_see": false,
+          "must_reach": false,
+          "reselect_targets": true,
+          "scan_interval": 5,
+          "within_radius": 48,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "has_tag",
+                "subject": "other",
+                "value": "udaw_escort_5"
+              },
+              "max_dist": 48
+            }
+          ]
+        }
       }
     },
     "components": {
       "minecraft:annotation.open_door": {},
       "minecraft:tameable": {
         "probability": 0,
-        "tame_items": ["minecraft:barrier"]
+        "tame_items": [
+          "minecraft:barrier"
+        ]
       },
       "minecraft:behavior.follow_owner": {
         "priority": 6,
@@ -306,6 +456,150 @@
         "remove": {
           "component_groups": [
             "udaw:follower"
+          ]
+        }
+      },
+      "udaw:escort_0": {
+        "remove": {
+          "component_groups": [
+            "udaw:combat",
+            "udaw:retreat",
+            "udaw:captain",
+            "udaw:follower",
+            "udaw:escort_post_1",
+            "udaw:escort_post_2",
+            "udaw:escort_post_3",
+            "udaw:escort_post_4",
+            "udaw:escort_post_5"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_0"
+          ]
+        }
+      },
+      "udaw:escort_1": {
+        "remove": {
+          "component_groups": [
+            "udaw:combat",
+            "udaw:retreat",
+            "udaw:captain",
+            "udaw:follower",
+            "udaw:escort_post_0",
+            "udaw:escort_post_2",
+            "udaw:escort_post_3",
+            "udaw:escort_post_4",
+            "udaw:escort_post_5"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_1"
+          ]
+        }
+      },
+      "udaw:escort_2": {
+        "remove": {
+          "component_groups": [
+            "udaw:combat",
+            "udaw:retreat",
+            "udaw:captain",
+            "udaw:follower",
+            "udaw:escort_post_0",
+            "udaw:escort_post_1",
+            "udaw:escort_post_3",
+            "udaw:escort_post_4",
+            "udaw:escort_post_5"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_2"
+          ]
+        }
+      },
+      "udaw:escort_3": {
+        "remove": {
+          "component_groups": [
+            "udaw:combat",
+            "udaw:retreat",
+            "udaw:captain",
+            "udaw:follower",
+            "udaw:escort_post_0",
+            "udaw:escort_post_1",
+            "udaw:escort_post_2",
+            "udaw:escort_post_4",
+            "udaw:escort_post_5"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_3"
+          ]
+        }
+      },
+      "udaw:escort_4": {
+        "remove": {
+          "component_groups": [
+            "udaw:combat",
+            "udaw:retreat",
+            "udaw:captain",
+            "udaw:follower",
+            "udaw:escort_post_0",
+            "udaw:escort_post_1",
+            "udaw:escort_post_2",
+            "udaw:escort_post_3",
+            "udaw:escort_post_5"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_4"
+          ]
+        }
+      },
+      "udaw:escort_5": {
+        "remove": {
+          "component_groups": [
+            "udaw:combat",
+            "udaw:retreat",
+            "udaw:captain",
+            "udaw:follower",
+            "udaw:escort_post_0",
+            "udaw:escort_post_1",
+            "udaw:escort_post_2",
+            "udaw:escort_post_3",
+            "udaw:escort_post_4"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_5"
+          ]
+        }
+      },
+      "udaw:escort_end": {
+        "remove": {
+          "component_groups": [
+            "udaw:escort",
+            "udaw:escort_post_0",
+            "udaw:escort_post_1",
+            "udaw:escort_post_2",
+            "udaw:escort_post_3",
+            "udaw:escort_post_4",
+            "udaw:escort_post_5"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "udaw:combat"
           ]
         }
       }

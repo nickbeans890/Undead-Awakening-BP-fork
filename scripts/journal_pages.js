@@ -40,7 +40,9 @@ export const SECTIONS = [
       { id: "watcher", near: "udaw:headless_watcher", range: 48 },
       { id: "ghost_ship", near: "udaw:ghost_ship", range: 60 },
       { id: "warship", near: "udaw:big_ship_hostile", range: 48 },
-      { id: "raid" }
+      { id: "raid" },
+      { id: "caravan", near: "udaw:caravan", range: 32 },
+      { id: "silence" }
     ]
   },
   { // Bestiario
@@ -82,7 +84,7 @@ export const SECTIONS = [
     credits: true,
     entries: [
       credit("team", "team"),
-      credit("pingu", "models"), credit("aaymann", "models"), credit("spacemarine32", "models"),
+      credit("pingu", "models"), credit("aaymann", "models"), credit("spacemarine32", "builder"),
       credit("bobjt", "music"),
       credit("nick30004", "code"), credit("folkor", "code"), credit("clubex", "code"),
       credit("borox", "tester")

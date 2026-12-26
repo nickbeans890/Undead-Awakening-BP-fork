@@ -26,11 +26,14 @@ const HEARD = [13, 46];
 
 const levels = new Map();           // id de jugador -> capa actual
 const groans = new Map();           // id de jugador -> tick del siguiente quejido
-let on = false, forced = false;
+let on = false, forced = false, held = false;
 const attempt = (fn) => { try { return fn(); } catch { return undefined; } };
 
 /** ¿Hay niebla esta noche? */
 export const isMisty = () => on;
+
+/** Otro suceso quiere niebla (silence.js): entra sin avisar y se va cuando el diga. */
+export const holdMist = (value) => { held = value; };
 
 /** Sortea una vez por noche. El resultado se guarda: aguanta reinicios. */
 function tonight() {
@@ -80,7 +83,7 @@ function groan(player) {
 
 system.runInterval(() => {
   const was = on;
-  on = forced || (attempt(tonight) ?? false);
+  on = forced || held || (attempt(tonight) ?? false);
   if (!on && !levels.size) return;
   for (const player of world.getAllPlayers()) {
     try {
@@ -89,7 +92,7 @@ system.runInterval(() => {
       const target = on && reaches(player) ? LEVELS : 0;
       if (!inside) { if (level) setLevel(player, 0); continue; }
       if (level !== target) setLevel(player, level + Math.sign(target - level));
-      if (on && !was) player.onScreenDisplay.setActionBar({ rawtext: [{ translate: "udaw.mist.begin" }] });
+      if (on && !was && !held) player.onScreenDisplay.setActionBar({ rawtext: [{ translate: "udaw.mist.begin" }] });
     } catch (e) { console.warn(`[niebla] ${e}`); }
   }
 }, STEP);

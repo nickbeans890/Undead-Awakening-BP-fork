@@ -71,7 +71,7 @@ const sound = (at, dimension, id, volume, pitch) => attempt(() => dimension.play
 
 // ───────── Terreno ─────────
 /** Altura a la que se puede estar de pie cerca de `y`, o nada. */
-function floorAt(dimension, x, z, y, up = 4, down = 6) {
+export function floorAt(dimension, x, z, y, up = 4, down = 6) {
   const at = (h) => attempt(() => dimension.getBlock({ x: Math.floor(x), y: h, z: Math.floor(z) }));
   const from = Math.floor(y) + up;
   let head = at(from + 1), feet = at(from);
@@ -86,7 +86,7 @@ function floorAt(dimension, x, z, y, up = 4, down = 6) {
 }
 
 /** El suelo de verdad, por debajo de las copas de los arboles. */
-function ground(dimension, x, z) {
+export function ground(dimension, x, z) {
   const top = attempt(() => dimension.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) }));
   return top && floorAt(dimension, x, z, top.location.y + 1, 0, 24);
 }

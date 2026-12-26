@@ -82,7 +82,7 @@ try {
                 const player = useEvent.source;
                 if (player.typeId !== "minecraft:player" || useEvent.itemStack?.typeId !== ITEM_ID) return;
     
-                player.dimension.playSound("item.goat_horn.sound.0", player.location);
+                player.dimension.playSound("horn.call.0", player.location);
                 player.sendMessage({ translate: "udaw.battle_horn.arriving" });
     
                 system.runTimeout(() => callReinforcements(player), ARRIVAL_DELAY);

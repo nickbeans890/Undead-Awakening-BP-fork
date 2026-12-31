@@ -25,16 +25,6 @@ export function bob(e, depth, rise = 0.14) {
   return wet(e, depth - 0.15) ? 0 : -0.06;
 }
 
-/** Altura del agua en esa columna, buscando cerca de `y`; nada si no hay mar abierto. */
-export function surfaceAt(dimension, x, z, y, reach = 10) {
-  for (let h = Math.floor(y) + reach; h >= y - reach; h--) {
-    if (!isWater(dimension, x, h, z)) continue;
-    const open = attempt(() => dimension.getBlock({ x: Math.floor(x), y: h + 1, z: Math.floor(z) })?.isAir);
-    return open && isWater(dimension, x, h - 2, z) ? h + 1 : undefined;
-  }
-  return undefined;
-}
-
 // ───────── Barcos ─────────
 export const SHIP = "udaw:big_ship";
 export const HOSTILE_SHIP = "udaw:big_ship_hostile";

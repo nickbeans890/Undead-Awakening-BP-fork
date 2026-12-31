@@ -44,7 +44,6 @@ import "./entities/fisherman.js";
 import "./entities/ballast.js";
 import "./entities/caulker.js";
 import "./entities/drift_mine.js";
-import "./entities/lantern_bearer.js";
 import "./entities/squad.js";
 import "./entities/plague_doctor.js";
 import "./entities/fallen_soldiers.js";

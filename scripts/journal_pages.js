@@ -51,7 +51,7 @@ export const SECTIONS = [
       mob("zombie_lance"), mob("zombieminer"), mob("zombiewc"), mob("zombie_shovel"), mob("zombierange"),
       mob("zombietnt"), mob("zombie_igniter"), mob("plzombie"), mob("zombie_cuirassier"), mob("pillagerzombie"),
       mob("vindicatorzombie"), mob("evocatorzombie"), mob("zombie_golem"), mob("zombie_ravager"), mob("zombie_soldier"),
-      mob("zombie_boarder"), mob("zombie_fisher"), mob("zombie_ballast"), mob("zombie_caulker"), mob("zombie_mine"), mob("zombie_lantern"),
+      mob("zombie_boarder"), mob("zombie_fisher"), mob("zombie_ballast"), mob("zombie_caulker"), mob("zombie_mine"),
       mob("headless_rider"), mob("pillager", "udaw:pillager", "udaw:pillager_crew"), mob("pillager_soldier"), mob("pillager_officer"), mob("pillager_cannon"),
       ally("musketeer"), ally("pikeman"), ally("swordman"), ally("plague_doctor")
     ]

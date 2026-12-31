@@ -4,6 +4,10 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Se va el Farolero
+- Quitado `udaw:zombie_lantern`: entidad, huevo, botin, cadaver, animaciones, pagina del diario y su aparicion con niebla. Los que hubiera en un mundo desaparecen al cargarlo; los diarios empezados siguen funcionando.
+- Los demas ahogados siguen igual, con sus propias reglas de aparicion.
+
 ### Tres idiomas nuevos
 - Frances (`fr_FR`), aleman (`de_DE`) y ruso (`ru_RU`): objetos, criaturas, asedio, barcos, caracol, Mariscal y diario completo. Con los cinco de antes son ocho.
 

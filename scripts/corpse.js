@@ -54,7 +54,6 @@ const CORPSE_MAP = new Map([
     ["udaw:zombie_boarder", "udaw:corpse_zombie_boarder"],
     ["udaw:zombie_ballast", "udaw:corpse_zombie_ballast"],
     ["udaw:zombie_caulker", "udaw:corpse_zombie_caulker"],
-    ["udaw:zombie_lantern", "udaw:corpse_zombie_lantern"],
     ["udaw:plzombie", "udaw:corpse_plzombie"],
     ["udaw:pillagerzombie", "udaw:corpse_pillagerzombie"],
     ["udaw:vindicatorzombie", "udaw:corpse_vindicatorzombie"],

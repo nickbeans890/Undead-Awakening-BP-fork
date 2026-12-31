@@ -4,6 +4,9 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Tres idiomas nuevos
+- Frances (`fr_FR`), aleman (`de_DE`) y ruso (`ru_RU`): objetos, criaturas, asedio, barcos, caracol, Mariscal y diario completo. Con los cinco de antes son ocho.
+
 ### Despues del vortice: dos sucesos nuevos
 Solo pasan con el vortice cerrado. En pacifico, ninguno.
 - **La reconquista** (`scripts/entities/caravan.js`): suena un cuerno y una caravana (carro, mula, carretero y cinco soldados) pide escolta hasta una aldea. Cada 4 a 6 dias, de dia, si hay una aldea conocida cerca (se apunta sola al pasar por ella).

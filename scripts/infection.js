@@ -1,6 +1,7 @@
 import { world, system } from "@minecraft/server";
 import { t } from "./i18n.js";
 import { isZombie, resolveAttacker } from "./globalVar/zombies.js";
+import { playerDied } from "./entities/viral.js";
 
 // ══════════════════════════════════════════════════════════════════════
 //  INFECCIÓN
@@ -59,6 +60,7 @@ try {
     world.afterEvents.entityDie.subscribe(ev=>{
         const player=ev.deadEntity;
         if(!player || player.typeId!=="minecraft:player") return;
+        playerDied(player,getInf(player));      // con mas del 40 %, su cuerpo se levanta
         setInf(player,0);
         periodicAcc.delete(player.id);
     });
@@ -148,6 +150,7 @@ const HIT_POINTS = new Map([
     ["udaw:zombie_golem", 5],        // golem
     ["udaw:zombie_ravager", 5],      // ravager
     ["udaw:zombie_soldier", 4],      // tropa caida
+    ["udaw:zombie_viral", 4],        // cuerpo de un jugador
     ["udaw:zombierange", 4],         // arquero
     ["udaw:zombie_lance", 4],        // lanza
     ["udaw:plzombie", 4],            // plaga
@@ -356,6 +359,8 @@ try{
 
 try{
     system.afterEvents.scriptEventReceive.subscribe(ev=>{
+        // Pruebas: /scriptevent udaw:infection 60
+        if(ev.id==="udaw:infection" && ev.sourceEntity?.typeId==="minecraft:player" && ev.message!=="") setInf(ev.sourceEntity,Number(ev.message)||0);
         if(ev.id==="udaw:get_infection"){
             const p=ev.sourceEntity;
             if(p) try{

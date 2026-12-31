@@ -4,6 +4,14 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Los virales
+- Quien muere con **mas del 40 %** de infeccion se levanta a los 3 segundos (`udaw:zombie_viral`, `scripts/entities/viral.js`). Los objetos caen como siempre; el viral lleva una copia de la armadura y de lo que tenia en la mano, y nunca la suelta. En pacifico no aparece.
+- Va primero a por el jugador del que salio. Uno por jugador, y se marcha a los 10 minutos. Si no tiene a nadie cerca, se aparta antes de las cosas del muerto.
+- **Corredor** (24 de vida): a cuatro patas. Se agazapa, salta, tira al suelo y arana. Se suelta agachandose varias veces o si le pega un amigo; si falla el salto queda aturdido. Un peto pesado o el escudo lo frenan.
+- **Coracero** (45): con alguna pieza pesada. Se cubre, retrocede y embiste. Un disparo lo aturde, y chocar contra un muro tambien.
+- **Duelista** (30): con un arma cuerpo a cuerpo y sin armadura pesada. Estocada, finta y parada con respuesta; golpearlo en el destello lo deja abierto. Con un arma de fuego en la mano sale un corredor que la lleva a la espalda: no dispara.
+- Pruebas: `/scriptevent udaw:infection 60` pone la infeccion, `/scriptevent udaw:viral [0|1|2]` saca el tuyo con lo que lleves puesto.
+
 ### Se va el Farolero
 - Quitado `udaw:zombie_lantern`: entidad, huevo, botin, cadaver, animaciones, pagina del diario y su aparicion con niebla. Los que hubiera en un mundo desaparecen al cargarlo; los diarios empezados siguen funcionando.
 - Los demas ahogados siguen igual, con sus propias reglas de aparicion.

@@ -1,4 +1,4 @@
-import { system, GameMode } from "@minecraft/server";
+import { system, world, GameMode } from "@minecraft/server";
 
 /* ================= SIEGE (asedio) =================
  * Minero y lenador se abren paso ROMPIENDO bloques; el constructor pone
@@ -12,6 +12,9 @@ import { system, GameMode } from "@minecraft/server";
  * - Si el objetivo queda fuera de la zona de busqueda, basta con acercarse:
  *   no se gastan todos los nodos buscando una casilla inalcanzable.
  */
+
+/** La regla mobGriefing manda: apagada, ni rompen ni construyen. */
+export const canGrief = () => world.gameRules.mobGriefing;
 
 const SIEGE_RANGE = 30;
 const PREY_REFRESH = 40;       // ticks que vale el objetivo encontrado
@@ -641,6 +644,8 @@ function mineInto(zombie, state, profile, here, step, target) {
 
     const rescue = state.rescue || state.stuck;
     if (toBreak.length > 0) {
+        // La ruta se calcula en varios ticks: la regla pudo cambiar mientras
+        if (!canGrief()) return false;
         for (const [x, y, z] of toBreak) {
             try { dimension.runCommand(`setblock ${x} ${y} ${z} air destroy`); } catch (_) {}
         }
@@ -725,6 +730,7 @@ function buildInto(zombie, step, target, buildAnim) {
         lookAtPrey(zombie, target);
         return true;
     }
+    if (!canGrief()) return false;
     try {
         if (dimension.getEntitiesAtBlockLocation(at).some((e) => e.id !== zombie.id)) return true;
         support.setType("minecraft:dirt");

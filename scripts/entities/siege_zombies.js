@@ -1,5 +1,5 @@
 import { world, system } from "@minecraft/server";
-import { createState, facesBreakable, forgetZombie, getPrey, siegeBuildStep, siegeMineStep } from "../siege.js";
+import { canGrief, createState, facesBreakable, forgetZombie, getPrey, siegeBuildStep, siegeMineStep } from "../siege.js";
 import { isDigging } from "./digger.js";
 
 /* ================= MINERO, LENADOR Y CONSTRUCTOR =================
@@ -12,6 +12,7 @@ import { isDigging } from "./digger.js";
 const LOOK_INTERVAL = 10; // ticks entre miradas del minero y el lenador
 const BREAK_TIME = 40;    // ticks mirando el bloque antes de romper
 const SCAN_INTERVAL = 200;
+const RULE_INTERVAL = 40; // ticks hasta volver a mirar la regla mobGriefing
 const DIMENSIONS = ["overworld", "nether", "the_end"];
 
 /** Mira un bloque de los suyos durante BREAK_TIME y se abre paso. */
@@ -86,6 +87,13 @@ system.runInterval(() => {
         if (tick < state.next) continue;
         if (!zombie.isValid) { untrack(id); continue; }
         try {
+            // Sin mobGriefing pelean como un zombi normal, con la IA del motor
+            if (!canGrief()) {
+                state.next = tick + RULE_INTERVAL;
+                state.lookSince = 0;
+                state.plan = null;
+                continue;
+            }
             behave(zombie, state, tick);
         } catch (_) {
             state.next = tick + LOOK_INTERVAL;

@@ -4,6 +4,9 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Asedios y mobGriefing
+- Con `mobGriefing` apagada, el minero y el lenador no rompen bloques y el constructor no pone tierra: pelean como un zombi normal. Al encenderla vuelven a asediar en un par de segundos.
+
 ### Rendimiento, equilibrio y limpieza
 - **Rendimiento**: los soldados de aldea piden cada posicion una sola vez por tick; los zombis TNT, saqueador, evocador y abordador se apuntan al aparecer (`scripts/globalVar/tracker.js`) en vez de buscarse por las tres dimensiones; el barco hostil mira el bioma antes que la columna de bloques; el foco de la horda solo revisa a los del jugador elegido. Los zombis buscan objetivo cada segundo.
 - **Curas**: manzana de oro 25 (antes 15), encantada 60 (antes 15), zanahoria de oro 15 (antes 20).

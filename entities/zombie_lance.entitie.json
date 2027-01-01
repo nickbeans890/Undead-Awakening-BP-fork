@@ -153,6 +153,7 @@
                 "priority": 1
             },
             "minecraft:behavior.nearest_attackable_target": {
+                "scan_interval": 20,
                 "priority": 0,
                 "must_see": false,
                 "must_see_forget_duration": 5,

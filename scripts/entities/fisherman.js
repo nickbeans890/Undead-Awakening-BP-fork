@@ -13,7 +13,6 @@ const LINK_ID = "udaw:fish_link"; // eslabón de cuerda (sin física: flota solo
 const DIMENSIONS = ["overworld", "nether", "the_end"];
 const FISH_DEBUG = false;
 const FISH_TRAIL = "udaw:grapple_trail"; // tu cadena negra (puffs)
-const HOOK_SPEED_CAP = 0; // freno DESACTIVADO: recortar velocidad borra el proyectil
 const LINK_SPACING = 0.45; // separación entre eslabones (el eslabón mide 0.5)
 const LINK_MAX = 40; // tope de eslabones por cuerda (~18 bloques)
 

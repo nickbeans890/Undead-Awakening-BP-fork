@@ -18,8 +18,8 @@
 //  Solo se paga si lo mato un jugador (golpe directo o proyectil). Si el
 //  zombi muere por el mundo (lava, caida, fuego) no hay XP para nadie.
 //
-//  Cantidades: 3-5 XP al azar (igual que antes) y 5 fijos para el
-//  coracero, el zombi mas peligroso del pack.
+//  Cantidades: 3-5 XP al azar; los peligrosos pagan segun lo que cuesta
+//  matarlos, de 5 en 5 (BIG_XP).
 //
 //  OJO: las entidades donantes NO tienen client entity en el Resource Pack,
 //  asi que no se ven nunca. Viven un solo tick.
@@ -56,10 +56,19 @@ const XP_TYPES = new Set([
 
 // La entidad donante que suelta los orbes.
 const DONOR = "udaw:xp_donor";
-// La variante que suelta 5 XP fijos (coracero).
-const DONOR_BOSS = "udaw:xp_donor_big";
-// Tipos con cantidad fija.
-const XP_FIXED_TYPES = new Set(["udaw:zombie_cuirassier", "udaw:zombie_golem", "udaw:zombie_ravager", "udaw:zombie_viral"]);
+// La variante que suelta 5 XP fijos: se crean tantas como diga la tabla.
+const DONOR_BIG = "udaw:xp_donor_big";
+const BIG_XP = new Map([
+    ["udaw:plzombie", 1],            // 5
+    ["udaw:vindicatorzombie", 1],
+    ["udaw:evocatorzombie", 2],      // 10
+    ["udaw:zombie_soldier", 1],
+    ["udaw:zombie_ballast", 1],
+    ["udaw:zombie_cuirassier", 2],
+    ["udaw:zombie_viral", 2],
+    ["udaw:zombie_golem", 4],        // 20
+    ["udaw:zombie_ravager", 4]
+]);
 
 try {
     world.afterEvents.entityDie.subscribe((event) => {
@@ -82,32 +91,24 @@ try {
                 return;
             }
 
-            const donorId = XP_FIXED_TYPES.has(typeId) ? DONOR_BOSS : DONOR;
-            let donor;
-            try {
-                donor = dead.dimension.spawnEntity(donorId, location);
-            } catch (error) {
-                console.warn("[experience] no se pudo crear el donante:", error);
-                return;
+            const big = BIG_XP.get(typeId) ?? 0;
+            const dimension = dead.dimension;
+            for (let i = 0; i < Math.max(1, big); i++) {
+                const donor = dimension.spawnEntity(big ? DONOR_BIG : DONOR, location);
+                // Se mata en el tick siguiente: asi el motor ya ha registrado la
+                // entidad y la muerte se procesa como una muerte normal.
+                system.run(() => {
+                    try {
+                        if (donor.isValid) donor.applyDamage(1);
+                    } catch (_) {
+                        // si el donante ya no existe, no hay nada que hacer
+                    }
+                });
             }
-            if (!donor) return;
-
-            // Se mata en el tick siguiente: asi el motor ya ha registrado la
-            // entidad y la muerte se procesa como una muerte normal.
-            system.run(() => {
-                try {
-                    if (donor.isValid) donor.applyDamage(1);
-                } catch (_) {
-                    // si el donante ya no existe, no hay nada que hacer
-                }
-            });
-
-            console.warn(`[experience] ${typeId} -> orbes de XP para ${killer.name}`);
         } catch (error) {
             console.warn("[experience] error al dar la XP:", error);
         }
     });
-    console.warn("[experience] listo: 3-5 XP por zombi en orbes (coracero 5)");
 } catch (error) {
     console.warn("[experience] no se pudo suscribir a entityDie:", error);
 }

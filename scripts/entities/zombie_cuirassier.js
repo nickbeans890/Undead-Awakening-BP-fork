@@ -13,6 +13,7 @@
  */
 
 import { world, system } from "@minecraft/server";
+import { floorPlayer } from "../floored.js";
 import { hasHeavyChestplate } from "../globalVar/u.js";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -30,10 +31,8 @@ const ATK2_THRESHOLD = 1.0;
 const BLOCK_DURATION = 50;    // ticks del bloqueo con timing
 const DASH_DURATION  = 10;    // ticks durante el dash hacia atrás
 const DASH_SPEED     = 0.3;   // impulso aplicado al dash
-const DASH_DISTANCE  = 3.0;   // referencia conceptual para la dirección del dash
 const DASH_ATTACK_INITIAL = 40;   // 2 segundos de slowness extremo
 const DASH_ATTACK_SECOND  = 40;   // 2 segundos de speed 2
-const DASH_ATTACK_SPEED   = 2;
 const ZOMBIE_FLOOR_SLOWNESS_DURATION = 50; // 2.50 segundos
 const ZOMBIE_FLOOR_SLOWNESS_AMPLIFIER = 10;
 
@@ -277,32 +276,6 @@ function _cleanDashAttack(id) {
     dashAttackZombies.delete(id);
 }
 
-function _applyPillagerStun(target) {
-    try {
-        if (target.typeId === "minecraft:player") {
-            target.addEffect("weakness", 100, {
-                amplifier: 255,
-                showParticles: false
-            });
-            target.runCommand("inputpermission set @s movement disabled");
-            system.runTimeout(() => {
-                try {
-                    target.runCommand("inputpermission set @s movement enabled");
-                } catch (_) {}
-            }, 100);
-        } else {
-            target.addEffect("slowness", 100, {
-                amplifier: 255,
-                showParticles: false
-            });
-            target.addEffect("weakness", 100, {
-                amplifier: 255,
-                showParticles: false
-            });
-        }
-    } catch (_) {}
-}
-
 function _activateAttack2(entity, id, target) {
     attackingZombies.add(id);
 
@@ -392,12 +365,7 @@ function _applyDashVictimHitEffect(victim) {
                 amplifier: 255,
                 showParticles: false
             });
-            victim.runCommand("inputpermission set @s movement disabled");
-            system.runTimeout(() => {
-                try {
-                    victim.runCommand("inputpermission set @s movement enabled");
-                } catch (_) {}
-            }, 100);
+            floorPlayer(victim, 100);
         } else {
             victim.addEffect("slowness", 100, {
                 amplifier: 255,

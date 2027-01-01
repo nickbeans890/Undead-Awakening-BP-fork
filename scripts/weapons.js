@@ -1,5 +1,5 @@
 import { gunBlast } from "./fx.js";
-import { EntityEquippableComponent, EntityHealthComponent, EntityInventoryComponent, EquipmentSlot, GameMode, ItemDurabilityComponent, ItemEnchantableComponent, ItemStack, system, world } from "@minecraft/server";
+import { EntityEquippableComponent, EntityInventoryComponent, EquipmentSlot, GameMode, ItemDurabilityComponent, ItemEnchantableComponent, ItemStack, system, world } from "@minecraft/server";
 import { shootCommon, hasHeavyChestplate } from "./globalVar/u.js";
 import { t, raw } from "./i18n.js";
 import { startReloadPose, endReloadPose } from "./arm_pose.js";
@@ -19,28 +19,19 @@ const HAND_CANNON_OIL_COUNT = 1;
 const reloadingNow   = new Set();
 const reloadWatchers = new Map(); // "playerId:soundId" -> loopId
 const reloadKey = (player, soundId) => `${player.id}:${soundId}`;
-const handCannonNormalTimers = new Map(); // playerId -> timeoutId para 9s early complete (legacy, no usado)
-const handCannonSneakPrev = new Map(); // playerId -> bool isSneaking prev
 
 /* ================= REDUCCIÓN DE DAÑO DE PROYECTILES ================= */
 
 const PROJECTILE_DAMAGE_MULTIPLIER = 0.5;
 
 try {
-    world.afterEvents.entityHurt.subscribe((event) => {
-        try {
-            if (event.damageSource.cause !== "projectile") return;
-            if (!hasHeavyChestplate(event.hurtEntity)) return;
-    
-            const health = event.hurtEntity.getComponent(EntityHealthComponent.componentId);
-            if (!health) return;
-    
-            const healed = Math.round(event.damage * (1 - PROJECTILE_DAMAGE_MULTIPLIER));
-            health.setCurrentValue(health.currentValue + healed);
-        } catch (_) {}
+    // Antes del golpe, no despues: si no, un tiro mortal mataba igual.
+    world.beforeEvents.entityHurt.subscribe((event) => {
+        if (event.damageSource.cause !== "projectile" || !hasHeavyChestplate(event.hurtEntity)) return;
+        event.damage *= PROJECTILE_DAMAGE_MULTIPLIER;
     });
 } catch (error) {
-    console.warn(`[event] Could not subscribe to world.entityHurt: ${error}`);
+    console.warn(`[event] Could not subscribe to world.beforeEvents.entityHurt: ${error}`);
 }
 
 /* ================= UTILIDADES ================= */
@@ -284,7 +275,6 @@ export function convertItem(from, toId) {
 /* ================= SONIDO DE RECARGA ================= */
 
 export function startReloadSound(player, soundId, watchItemId) {
-    const pid = player.id;
     const key = reloadKey(player, soundId);
     if (reloadingNow.has(key)) return false;
     reloadingNow.add(key);
@@ -854,18 +844,10 @@ try {
         } else if (typeId === "udaw:hand_cannon") {
             stopReloadSound(player, "reload1");
             endReloadPose(player, "udaw:hand_cannon");
-            if (handCannonNormalTimers.has(player.id)) {
-                try { system.clearRun(handCannonNormalTimers.get(player.id)); } catch (_) {}
-                handCannonNormalTimers.delete(player.id);
-            }
             try { updateHandCannonOilTag(player); } catch (_) {}
         } else if (typeId === "udaw:hand_cannon_oil") {
             stopReloadSound(player, "reload4");
             endReloadPose(player, "udaw:hand_cannon_oil");
-            if (handCannonNormalTimers.has(player.id)) {
-                try { system.clearRun(handCannonNormalTimers.get(player.id)); } catch (_) {}
-                handCannonNormalTimers.delete(player.id);
-            }
             try { updateHandCannonOilTag(player); } catch (_) {}
         }
     

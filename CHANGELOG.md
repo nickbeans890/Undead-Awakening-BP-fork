@@ -4,6 +4,15 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Rendimiento, equilibrio y limpieza
+- **Rendimiento**: los soldados de aldea piden cada posicion una sola vez por tick; los zombis TNT, saqueador, evocador y abordador se apuntan al aparecer (`scripts/globalVar/tracker.js`) en vez de buscarse por las tres dimensiones; el barco hostil mira el bioma antes que la columna de bloques; el foco de la horda solo revisa a los del jugador elegido. Los zombis buscan objetivo cada segundo.
+- **Curas**: manzana de oro 25 (antes 15), encantada 60 (antes 15), zanahoria de oro 15 (antes 20).
+- **Experiencia**: guerrero, vindicador, soldado caido y lastre 5; coracero, viral y evocador 10; golem y ravager 20.
+- **Botin propio** para incendiario, soldado caido, pala, guerrero, saqueador, vindicador, evocador, pescador y abordador.
+- **Velocidad**: guerrero 0,27 (antes 0,3) y saqueador 0,35 (antes 0,4).
+- **Arreglos**: el evocador vuelve a atacar despues de recargar el mundo; el saqueador zombi ya no placa a jugadores en creativo; quien sale de la partida derribado puede moverse al volver; la pechera pesada frena tambien el tiro que mataria.
+- **Limpieza**: fuera las trazas de diagnostico, el titulo de prueba de la infeccion y el codigo sin uso.
+
 ### Los virales
 - Quien muere con **mas del 40 %** de infeccion se levanta a los 3 segundos (`udaw:zombie_viral`, `scripts/entities/viral.js`). Los objetos caen como siempre; el viral lleva una copia de la armadura y de lo que tenia en la mano, y nunca la suelta. En pacifico no aparece.
 - Va primero a por el jugador del que salio. Uno por jugador, y se marcha a los 10 minutos. Si no tiene a nadie cerca, se aparta antes de las cosas del muerto.

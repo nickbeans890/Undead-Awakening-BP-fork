@@ -81,6 +81,7 @@
                 "priority": 1
             },
             "minecraft:behavior.nearest_attackable_target": {
+                "scan_interval": 20,
                 "priority": 0,
                 "must_see": false,
                 "must_see_forget_duration": 5,
@@ -233,7 +234,7 @@
                 "remove_child_entities": false
             },
             "minecraft:loot": {
-                "table": "loot_tables/entities/zombie_comun.json"
+                "table": "loot_tables/entities/zombie_fisher.json"
             },
             "minecraft:can_join_raid": {},
             "minecraft:on_death": {

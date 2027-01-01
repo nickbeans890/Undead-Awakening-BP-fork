@@ -1,18 +1,8 @@
 // ══════════════════════════════════════════════════════════════════════
 //  MENTE COLECTIVA DE LA HORDA
 //
-//  ANTES NO FUNCIONABA, y se sabe por que:
-//
-//  · El script asignaba el blanco con "entity.target = jugador". Esa
-//    propiedad NO existe en la API 2.4.0 (@minecraft/server 2.4.0:
-//    Entity no declara ningun "target"), asi que la asignacion solo
-//    creaba un campo JS inerte: el motor nunca recibia el objetivo y
-//    la horda no alarmaba a nadie.
-//  · Las 15 entidades tenian "reselect_targets": false, de modo que cada
-//    zombi se quedaba clavado en el primer objetivo que se cruzaba (el
-//    aldeano del pueblo) y solo una parte de la manada se daba la vuelta.
-//
-//  AHORA SON DOS CAPAS QUE SI FUNCIONAN:
+//  El objetivo de la IA no se puede poner desde el script (Entity.target es
+//  de solo lectura). Por eso son dos capas:
 //
 //  1. LA IA NATIVA (en el JSON de cada zombi)
 //     · minecraft:behavior.nearest_attackable_target con prioridad 0 y un
@@ -62,6 +52,7 @@ const ZOMBIE_MARK_CD = 20;       // ticks sin volver a marcar al mismo zombi
 // El director: 2 Hz, radio de busqueda y reparto.
 const FOCUS_TICKS = 10;
 const FOCUS_RADIUS = 64;
+const NOT_OURS = ["minecraft:husk", "minecraft:drowned"];   // de la familia, pero no de la horda
 const FOCUS_BUDGET = 48;         // zombis marcados por ciclo como maximo
 
 // Presupuesto global de escrituras por tick (ondas + director).
@@ -107,19 +98,16 @@ function takeBudget(amount) {
 // acquires prisa. Devuelve true si lo ha marcado (y no estaba marcado
 // hace muy poco).
 //
-// OJO: el objetivo de IA NO se puede poner desde el script (no hay
-// Entity.target en la API 2.4.0). El blanco lo pone el motor con los
-// behaviours del JSON; aqui solo se prepara el terreno: orientacion y
-// velocidad. Por eso el radio de la IA (64) y el de la ola (64) son el
-// mismo numero: lo que la ola alcanza, la IA lo persigue.
-function markZombie(zombie, player, now, rush = false) {
+// El blanco lo pone el motor con los behaviours del JSON; aqui solo se prepara
+// el terreno: orientacion y velocidad. Por eso el radio de la IA (64) y el de
+// la ola (64) son el mismo numero: lo que la ola alcanza, la IA lo persigue.
+function markZombie(zombie, loc, now, rush = false) {
     try {
-        if (!isAlive(zombie) || !isAlive(player)) return false;
-        // El que se hace el muerto no se gira ni se delata
-        if (zombie.typeId === "udaw:zombiecomun" && zombie.getProperty("udaw:kind") === 2) return false;
         const last = lastMark.get(zombie.id);
         if (!rush && last !== undefined && now - last < ZOMBIE_MARK_CD) return false;
-        const loc = player.location;
+        if (!isZombie(zombie)) return false;
+        // El que se hace el muerto no se gira ni se delata
+        if (zombie.typeId === "udaw:zombiecomun" && zombie.getProperty("udaw:kind") === 2) return false;
         try {
             zombie.lookAt({ x: loc.x, y: loc.y, z: loc.z });
         } catch (_) {
@@ -209,12 +197,10 @@ function processWaves() {
         }
         if (!found || found.length === 0) continue;
 
+        const at = wave.target.location;
         for (const zombie of found) {
             if (!takeBudget(1)) break;
-            try {
-                if (!isAlive(zombie) || !isZombie(zombie)) continue;
-                markZombie(zombie, wave.target, now, true);
-            } catch (_) {}
+            markZombie(zombie, at, now, true);
         }
     }
 }
@@ -237,14 +223,11 @@ function updateFocus() {
             if (!isAlive(player)) continue;
             const list = player.dimension.getEntities({
                 families: [ZOMBIE_FAMILY],
+                excludeTypes: NOT_OURS,
                 location: player.location,
                 maxDistance: FOCUS_RADIUS,
             });
-            if (!list || list.length === 0) continue;
-            const zombies = [];
-            for (const zombie of list) {
-                if (isAlive(zombie) && isZombie(zombie)) zombies.push(zombie);
-            }
+            const zombies = list ?? [];
             if (zombies.length > 0) perPlayer.set(player.id, { player, zombies });
         } catch (_) {}
     }
@@ -269,11 +252,12 @@ function updateFocus() {
     const offset = focusCursor % zombies.length;
     const ordered = zombies.slice(offset).concat(zombies.slice(0, offset));
 
+    const at = focusEntry.player.location;
     let marked = 0;
     for (const zombie of ordered) {
         if (marked >= FOCUS_BUDGET) break;
         if (!takeBudget(1)) break;
-        if (markZombie(zombie, focusEntry.player, now)) marked++;
+        if (markZombie(zombie, at, now)) marked++;
     }
     focusCursor = (focusCursor + marked + 1) % Math.max(1, zombies.length);
 }
@@ -309,7 +293,6 @@ try {
             }
         } catch (_) {}
     });
-    console.warn("[horde] entityHurt ok");
 } catch (error) {
     console.warn(`[event] Could not subscribe to world.entityHurt: ${error}`);
 }
@@ -327,7 +310,6 @@ try {
             seedWave(hit, hit.location);
         } catch (_) {}
     });
-    console.warn("[horde] entityHitEntity ok");
 } catch (error) {
     console.warn(`[event] Could not subscribe to world.entityHitEntity: ${error}`);
 }
@@ -350,5 +332,3 @@ try {
 system.runInterval(processWaves, WAVE_TICK);
 system.runInterval(updateFocus, FOCUS_TICKS);
 system.runInterval(cleanupState, 200);
-
-console.warn("[horde] listo: ondas de 64 bloques + foco de horda sobre los jugadores");

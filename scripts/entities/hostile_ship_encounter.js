@@ -7,6 +7,7 @@ const COOLDOWN = 6000;
 const IDLE_DESPAWN = 3600;
 const NEARBY_RADIUS = 160;
 const PLAYER_RADIUS = 96;
+const SEA_TOP = 70;            // el mar esta a 62
 
 const cooldowns = new Map();
 const idle = new Map();
@@ -34,7 +35,10 @@ function oceanSpot(dim, center) {
         const x = Math.round(center.x + Math.cos(angle) * dist);
         const z = Math.round(center.z + Math.sin(angle) * dist);
 
-        for (let y = 100; y >= 40; y--) {
+        // En tierra firme no hay nada que buscar: el bioma se mira una vez, antes que la columna
+        if (!isOcean(dim, x, SEA_TOP, z)) continue;
+
+        for (let y = SEA_TOP; y >= 40; y--) {
             if (!isWater(dim, x, y, z)) continue;
             if (!isWater(dim, x, y - 2, z)) continue;
             if (isWater(dim, x, y + 1, z)) continue;

@@ -5,7 +5,6 @@ const PIKEMAN = "udaw:pikeman";
 const SWORDSMAN = "udaw:swordman";
 const BULLET_ID = "udaw:musket_ball";
 const DIMENSIONS = ["overworld", "nether", "the_end"];
-const SQUAD_TYPES = new Set([MUSKETEER, PIKEMAN, SWORDSMAN]);
 
 const SQUAD_PROPERTY = "udaw:squad";
 const CAPTAIN_PROPERTY = "udaw:captain";
@@ -33,11 +32,7 @@ const RETREAT_NEAR = 5;
 const RETREAT_ENEMIES = 3;
 const RETREAT_TICKS = 60;
 const RETREAT_COOLDOWN = 160;
-const HIT_DISMOUNT_CHANCE = 0.3;
-const HIT_MOUNTED_RETREAT_CHANCE = 0.25;
-const HIT_REACTION_COOLDOWN = 40;
 const DISMOUNT_REMOUNT_BLOCK_TICKS = 240;
-const HIT_CAUSES = new Set(["entityAttack", "projectile", "thrown"]);
 
 const MUSKET_MIN = 4;
 const MUSKET_MAX = 20;
@@ -57,7 +52,6 @@ const lastRetreat = new Map();
 const lastCombat = new Map();
 const mountBlockedUntil = new Map();
 const lastCaptainLocation = new Map();
-const hitReactionAt = new Map();
 let lastGlobalScan = -1000;
 
 function isAlive(entity) {
@@ -75,12 +69,26 @@ function sq(a, b) {
     return dx * dx + dy * dy + dz * dz;
 }
 
+// Nadie se mueve a mitad de un tick, y cada escuadra compara a todos con todos:
+// cada posicion se le pide al juego una sola vez por tick.
+let placesTick = -1;
+const places = new Map();
+function placeOf(entity) {
+    if (system.currentTick !== placesTick) {
+        placesTick = system.currentTick;
+        places.clear();
+    }
+    let loc = places.get(entity);
+    if (!loc) places.set(entity, loc = entity.location);
+    return loc;
+}
+
 function averageLocation(list) {
     let x = 0;
     let y = 0;
     let z = 0;
     for (const entity of list) {
-        const loc = entity.location;
+        const loc = placeOf(entity);
         x += loc.x;
         y += loc.y;
         z += loc.z;
@@ -232,7 +240,7 @@ function setMountedMoving(entity, moving) {
 function syncMountedAnimations(members, captain) {
     let moving = false;
     try {
-        const loc = captain.location;
+        const loc = placeOf(captain);
         const prev = lastCaptainLocation.get(captain.id);
         if (prev) {
             const dx = loc.x - prev.x;
@@ -288,7 +296,7 @@ function getEnemies(dim, center) {
             location: center,
             maxDistance: ENEMY_RADIUS,
             families: ["monster"]
-        }).filter(isAlive);
+        });
     } catch (_) {
         return [];
     }
@@ -298,7 +306,7 @@ function hasThreat(enemies, members, radius) {
     const radius2 = radius * radius;
     for (const enemy of enemies) {
         for (const member of members) {
-            if (sq(enemy.location, member.location) <= radius2) return true;
+            if (sq(placeOf(enemy), placeOf(member)) <= radius2) return true;
         }
     }
     return false;
@@ -339,8 +347,8 @@ function normalizeRetreatState(member) {
 
 function startRetreat(members, enemy, now, dismount) {
     const end = now + RETREAT_TICKS;
-    const ex = enemy ? enemy.location.x : 0;
-    const ez = enemy ? enemy.location.z : 0;
+    const ex = enemy ? placeOf(enemy).x : 0;
+    const ez = enemy ? placeOf(enemy).z : 0;
     for (const member of members) {
         markRetreat(member, end);
         lastRetreat.set(member.id, now);
@@ -354,13 +362,13 @@ function startRetreat(members, enemy, now, dismount) {
             member.triggerEvent("udaw:retreat");
         } catch (_) {}
         if (!enemy) continue;
-        const dx = member.location.x - ex;
-        const dz = member.location.z - ez;
+        const dx = placeOf(member).x - ex;
+        const dz = placeOf(member).z - ez;
         try {
             member.lookAt({
-                x: member.location.x + dx,
-                y: member.location.y + 1.2,
-                z: member.location.z + dz
+                x: placeOf(member).x + dx,
+                y: placeOf(member).y + 1.2,
+                z: placeOf(member).z + dz
             });
         } catch (_) {}
     }
@@ -405,7 +413,7 @@ function updateRetreats(members, enemies, now) {
         let nearest = null;
         let nearestD2 = Infinity;
         for (const enemy of enemies) {
-            const d2 = sq(enemy.location, member.location);
+            const d2 = sq(placeOf(enemy), placeOf(member));
             if (d2 <= RETREAT_NEAR * RETREAT_NEAR) count++;
             if (d2 < nearestD2) {
                 nearestD2 = d2;
@@ -419,57 +427,6 @@ function updateRetreats(members, enemies, now) {
     }
 }
 
-function getSquadRiders(captain) {
-    const rideable = getRideable(captain);
-    if (!rideable) return [];
-    let riders;
-    try {
-        riders = rideable.getRiders();
-    } catch (_) {
-        return [];
-    }
-    return riders.filter((rider) => isAlive(rider)
-        && rider.id !== captain.id
-        && SQUAD_TYPES.has(rider.typeId)
-        && !readBool(rider, CAPTAIN_PROPERTY));
-}
-
-function hitSourceIsFriendly(source) {
-    const attacker = source.damagingEntity;
-    const projectile = source.damagingProjectile;
-    if (projectile && projectile.typeId === BULLET_ID) return true;
-    if (attacker && (attacker.typeId === BULLET_ID || SQUAD_TYPES.has(attacker.typeId))) return true;
-    return false;
-}
-
-function reactToHit(hurtEntity, source, now) {
-    if (!isAlive(hurtEntity) || !SQUAD_TYPES.has(hurtEntity.typeId)) return;
-    if (!HIT_CAUSES.has(source.cause) || hitSourceIsFriendly(source)) return;
-    if (!isRiding(hurtEntity)) return;
-
-    const captain = getMount(hurtEntity);
-    if (!captain || !readBool(captain, CAPTAIN_PROPERTY)) return;
-    if (retreatEnd.has(captain.id)) return;
-
-    const last = hitReactionAt.get(captain.id);
-    if (last !== undefined && now - last < HIT_REACTION_COOLDOWN) return;
-    hitReactionAt.set(captain.id, now);
-
-    const riders = getSquadRiders(captain);
-    if (riders.length === 0) return;
-    const members = [captain].concat(riders);
-    if (!canRetreat(members, now)) return;
-
-    const attacker = source.damagingEntity;
-    const enemy = attacker && isAlive(attacker) ? attacker : undefined;
-    const roll = Math.random();
-    if (roll < HIT_DISMOUNT_CHANCE) {
-        startRetreat(members, enemy, now, true);
-    } else if (roll < HIT_DISMOUNT_CHANCE + HIT_MOUNTED_RETREAT_CHANCE) {
-        startRetreat(members, enemy, now, false);
-    }
-}
-
 function enforceLine(members, enemies) {
     const melee = members.filter((member) => member.typeId === PIKEMAN || member.typeId === SWORDSMAN);
     const muskets = members.filter((member) => member.typeId === MUSKETEER);
@@ -480,7 +437,7 @@ function enforceLine(members, enemies) {
         let enemy = null;
         let enemyD2 = Infinity;
         for (const candidate of enemies) {
-            const d2 = sq(musket.location, candidate.location);
+            const d2 = sq(placeOf(musket), placeOf(candidate));
             if (d2 < enemyD2) {
                 enemyD2 = d2;
                 enemy = candidate;
@@ -490,7 +447,7 @@ function enforceLine(members, enemies) {
 
         let meleeD2 = Infinity;
         for (const unit of melee) {
-            const d2 = sq(unit.location, enemy.location);
+            const d2 = sq(placeOf(unit), placeOf(enemy));
             if (d2 < meleeD2) meleeD2 = d2;
         }
         if (!Number.isFinite(meleeD2)) continue;
@@ -498,8 +455,8 @@ function enforceLine(members, enemies) {
         const musketDist = Math.sqrt(enemyD2);
         const meleeDist = Math.sqrt(meleeD2);
         if (musketDist < meleeDist - 1.0 && musketDist < 10) {
-            const dx = musket.location.x - enemy.location.x;
-            const dz = musket.location.z - enemy.location.z;
+            const dx = placeOf(musket).x - placeOf(enemy).x;
+            const dz = placeOf(musket).z - placeOf(enemy).z;
             const d = Math.hypot(dx, dz) || 1;
             try {
                 musket.applyImpulse({ x: (dx / d) * 0.35, y: 0.05, z: (dz / d) * 0.35 });
@@ -512,7 +469,7 @@ function getEye(entity) {
     try {
         return entity.getHeadLocation();
     } catch (_) {
-        const loc = entity.location;
+        const loc = placeOf(entity);
         return { x: loc.x, y: loc.y + 1.6, z: loc.z };
     }
 }
@@ -520,7 +477,7 @@ function getEye(entity) {
 function hasLineOfSight(member, target) {
     try {
         const eye = getEye(member);
-        const loc = target.location;
+        const loc = placeOf(target);
         const tx = loc.x;
         const ty = loc.y + 1.1;
         const tz = loc.z;
@@ -547,7 +504,7 @@ function pickTarget(member, enemies) {
     const min2 = MUSKET_MIN * MUSKET_MIN;
     const max2 = MUSKET_MAX * MUSKET_MAX;
     for (const enemy of enemies) {
-        const d2 = sq(member.location, enemy.location);
+        const d2 = sq(placeOf(member), placeOf(enemy));
         if (d2 < min2 || d2 > max2) continue;
         if (d2 < bestD2) {
             bestD2 = d2;
@@ -560,7 +517,7 @@ function pickTarget(member, enemies) {
 function nearestEnemy(member) {
     try {
         const list = member.dimension.getEntities({
-            location: member.location,
+            location: placeOf(member),
             maxDistance: MUSKET_MAX,
             families: ["monster"]
         });
@@ -568,7 +525,7 @@ function nearestEnemy(member) {
         let bestD2 = MUSKET_MAX * MUSKET_MAX;
         for (const enemy of list) {
             if (!isAlive(enemy)) continue;
-            const d2 = sq(member.location, enemy.location);
+            const d2 = sq(placeOf(member), placeOf(enemy));
             if (d2 < bestD2) {
                 bestD2 = d2;
                 best = enemy;
@@ -583,7 +540,7 @@ function nearestEnemy(member) {
 function shootProjectile(member, target) {
     try {
         const eye = getEye(member);
-        const loc = target.location;
+        const loc = placeOf(target);
         const tx = loc.x;
         const ty = loc.y + 1.1;
         const tz = loc.z;
@@ -645,7 +602,7 @@ function updateMuskets(members, enemies, now) {
         if (!hasLineOfSight(member, target)) continue;
         musketReady.set(member.id, now + CYCLE_TICKS);
         try {
-            member.lookAt({ x: target.location.x, y: target.location.y + 1.1, z: target.location.z });
+            member.lookAt({ x: placeOf(target).x, y: placeOf(target).y + 1.1, z: placeOf(target).z });
         } catch (_) {}
         try {
             member.playAnimation("animation.musketeer.aim");
@@ -706,7 +663,7 @@ function buildSquads(guards) {
             for (const other of list) {
                 if (used.has(other.id)) continue;
                 if (readString(other, SQUAD_PROPERTY) !== squadId) continue;
-                const d2 = sq(captain.location, other.location);
+                const d2 = sq(placeOf(captain), placeOf(other));
                 if (d2 <= SQUAD_KEEP_RADIUS * SQUAD_KEEP_RADIUS) {
                     candidates.push({ member: other, d2: d2 });
                 }
@@ -727,7 +684,7 @@ function buildSquads(guards) {
             for (const squad of squads) {
                 if (squad.typeId !== typeId) continue;
                 if (squad.members.length >= MAX_SQUAD) continue;
-                const d2 = sq(guard.location, squad.captain.location);
+                const d2 = sq(placeOf(guard), placeOf(squad.captain));
                 if (d2 <= bestD2) {
                     bestD2 = d2;
                     best = squad;
@@ -746,7 +703,7 @@ function buildSquads(guards) {
             const candidates = [];
             for (const other of remaining) {
                 if (used.has(other.id)) continue;
-                const d2 = sq(seed.location, other.location);
+                const d2 = sq(placeOf(seed), placeOf(other));
                 if (d2 <= SQUAD_RADIUS * SQUAD_RADIUS) {
                     candidates.push({ member: other, d2: d2 });
                 }
@@ -915,7 +872,7 @@ function updateSquads() {
                 if (!isAlive(player)) continue;
                 const list = player.dimension.getEntities({
                     families: ["udaw_squad"],
-                    location: player.location,
+                    location: placeOf(player),
                     maxDistance: SQUAD_SCAN_RADIUS
                 });
                 if (!list || list.length === 0) continue;

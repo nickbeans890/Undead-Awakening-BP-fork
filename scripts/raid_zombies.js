@@ -99,7 +99,6 @@ const TELEPORT_THRESHOLD = 45;
 const MAX_TELEPORT_PER_CYCLE = 15;
 const DESPAWN_GRACE_SCANS = 3;
 
-const DEBUG = false;
 
 try {
     if (system.beforeEvents?.startup) {
@@ -355,12 +354,6 @@ function getDirectionVector(dir) {
         case "OESTE": return { x: -1, z: 0 };
         default: return { x: 0, z: -1 };
     }
-}
-
-/** Devuelve el objeto de traduccion de una direccion cardinal. */
-function directionKey(dir) {
-    const found = CARDINAL_DIRECTIONS.find((d) => d.id === dir);
-    return found ? found.key : "udaw.direction.norte";
 }
 
 function makePersistent(entity) {
@@ -713,7 +706,7 @@ function giveBasicRewards(player) {
             equippable.setEquipment(slot, fixed);
         }
     } catch (e) {
-        if (DEBUG) console.warn("Repair error: " + e);
+        console.warn("Repair error: " + e);
     }
 }
 
@@ -856,10 +849,6 @@ function completeWave(player) {
     if (!state.active) return;
 
     const announcer = getAnnouncePlayer();
-
-    if (DEBUG && announcer) {
-        try { announcer.sendMessage(`DEBUG: completeWave wave=${state.waveIndex} living=${state.livingInWave.size}`); } catch {}
-    }
 
     const maxWave = state.deathMode ? 6 : 5;
     const completeMsgs = state.deathMode ? DEATH_WAVE_COMPLETE_MESSAGES : WAVE_COMPLETE_MESSAGES;

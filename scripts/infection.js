@@ -168,17 +168,6 @@ function hitPoints(entity){
     return HIT_POINTS.get(entity.typeId) ?? DEFAULT_HIT_POINTS;
 }
 
-// Registro de trazas: como maximo una linea cada 10 ticks por jugador, para
-// no llenar el content log en una horda.
-const lastLog = new Map();
-function traceInfection(player, zid, nxt){
-    const now = system.currentTick;
-    const last = lastLog.get(player.id) ?? -999;
-    if(now - last < 10) return;
-    lastLog.set(player.id, now);
-    console.warn("[infection] "+player.name+" "+zid+" -> "+nxt);
-}
-
 /** Cura de fuera de la comida (el medico). */
 export function treatInfection(player, points){
     if(getInf(player)>0) setInf(player, getInf(player) - points);
@@ -201,10 +190,8 @@ try{
         if(!hit || hit.typeId!=="minecraft:player") return;
         if(!dam) return;
         if(!isInfectious(dam)) return;
-        const nxt=addInf(hit, hitPoints(dam));
-        traceInfection(hit, dam.typeId, nxt);
+        addInf(hit, hitPoints(dam));
     });
-    console.warn("[infection] hitEntity ok");
 }catch(e){ console.warn("[infection] hitEntity fail "+e); }
 
 // daño general + proyectiles + explosiones
@@ -217,10 +204,8 @@ try{
         if(cause==="entityAttack") return;
         const attacker=resolveAttacker(ev.damageSource);
         if(!attacker || !isInfectious(attacker)) return;
-        const nxt=addInf(hurt, hitPoints(attacker));
-        traceInfection(hurt, attacker.typeId, nxt);
+        addInf(hurt, hitPoints(attacker));
     });
-    console.warn("[infection] hurt ok");
 }catch(e){ console.warn("[infection] hurt fail "+e); }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -294,8 +279,7 @@ function updatePeriodicInfection(){
             let acc=(periodicAcc.get(player.id) ?? 0) + PERIODIC_TICKS;
             while(acc>=period){
                 acc-=period;
-                const nxt=addInf(player,1);
-                if(nxt>=100) console.warn("[infection] "+player.name+" infeccion completa por tiempo");
+                addInf(player,1);
             }
             periodicAcc.set(player.id,acc);
         }catch(_){}
@@ -307,21 +291,27 @@ system.runInterval(updatePeriodicInfection, PERIODIC_TICKS);
 //  CURAS (el jugador puede salir de la infeccion comiendo)
 // ══════════════════════════════════════════════════════════════════════
 
+// Lo que baja cada comida; el resto, 3. La manzana de oro es la mejor cura corriente.
+const CURES = new Map([
+    ["minecraft:enchanted_golden_apple", -60],
+    ["minecraft:golden_apple", -25],
+    ["minecraft:golden_carrot", -15],
+    ["minecraft:rotten_flesh", 5]
+]);
+
 function handleFood(p,id){
-    let d=0;
-    if(id==="minecraft:golden_apple"||id==="minecraft:enchanted_golden_apple") d=-15;
-    else if(id==="minecraft:golden_carrot") d=-20;
-    else if(id==="minecraft:rotten_flesh") d=5;
-    else d=-3;
+    const d=CURES.get(id) ?? -3;
     const before=getInf(p);
-    const nxt=setInf(p,before+d);
+    setInf(p,before+d);
     // Sonido de cura (Resource Pack: udaw.zombie.remedy): solo cuando la
     // infeccion baja de verdad, no cuando el jugador ya estaba limpio.
     if(d<0 && before>0){
         try{ p.dimension.playSound("udaw.zombie.remedy", p.location, {volume:0.9, pitch:1.0}); }catch(_){}
     }
-    console.warn("[infection] food "+id+" "+d+" -> "+nxt);
 }
+// Respaldo de las comidas de Minecraft, por si alguna no trae su componente
+const FOODS = new Set(["apple","bread","cooked_beef","cooked_chicken","cooked_porkchop","cooked_mutton","cooked_rabbit","baked_potato","cookie","melon_slice","beetroot","beetroot_soup","mushroom_stew","rabbit_stew","pumpkin_pie","potato","carrot","sweet_berries","glow_berries","dried_kelp","chorus_fruit","honey_bottle"].map((id)=>"minecraft:"+id));
+
 try{
     world.afterEvents.itemCompleteUse.subscribe(ev=>{
         try{
@@ -329,20 +319,9 @@ try{
             if(!p || p.typeId!=="minecraft:player") return;
             const id=ev.itemStack?.typeId;
             if(!id) return;
-            // específicos primero
-            if(id==="minecraft:golden_apple"||id==="minecraft:enchanted_golden_apple"){ handleFood(p,id); return; }
-            if(id==="minecraft:golden_carrot"){ handleFood(p,id); return; }
-            if(id==="minecraft:rotten_flesh"){ handleFood(p,id); return; }
-            // genérico: lista + componente
-            const foods=new Set(["minecraft:apple","minecraft:bread","minecraft:cooked_beef","minecraft:cooked_chicken","minecraft:cooked_porkchop","minecraft:cooked_mutton","minecraft:cooked_rabbit","minecraft:baked_potato","minecraft:cookie","minecraft:melon_slice","minecraft:beetroot","minecraft:beetroot_soup","minecraft:mushroom_stew","minecraft:rabbit_stew","minecraft:pumpkin_pie","minecraft:potato","minecraft:carrot","minecraft:sweet_berries","minecraft:glow_berries","minecraft:dried_kelp","minecraft:chorus_fruit","minecraft:honey_bottle","minecraft:carrot","minecraft:potato","minecraft:beetroot"]);
-            let isFood=foods.has(id);
-            if(!isFood){
-                try{ if(ev.itemStack.getComponent("minecraft:food")!==undefined) isFood=true; }catch(_){}
-            }
-            if(isFood) handleFood(p,id);
+            if(CURES.has(id) || FOODS.has(id) || ev.itemStack.getComponent("minecraft:food")) handleFood(p,id);
         }catch(e){ console.warn("[infection] food handler err "+e); }
     });
-    console.warn("[infection] food ok");
 }catch(e){ console.warn("[infection] food fail "+e); }
 
     // Romper bloques: solo 1 punto y con un 20 % de probabilidad.
@@ -351,10 +330,8 @@ try{
         world.afterEvents.playerBreakBlock.subscribe(ev=>{
             const p=ev.player;
             if(!p || Math.random()>=0.2) return;
-            const nxt=setInf(p,getInf(p)-1);
-            console.warn("[infection] break -1 -> "+nxt);
+            setInf(p,getInf(p)-1);
         });
-        console.warn("[infection] break ok");
     }catch(e){ console.warn("[infection] break fail "+e); }
 
 try{
@@ -365,13 +342,8 @@ try{
             const p=ev.sourceEntity;
             if(p) try{
                 p.sendMessage(bar(getInf(p)));
-                // DEBUG biseccion: title VISIBLE (sin prefijo protocolo). Si aparece,
-                // el canal BP->title funciona y el problema esta en la captura UI.
-                p.onScreenDisplay.setTitle(t("udaw.infection.debug_title", getInf(p)), {fadeInDuration:10, stayDuration:40, fadeOutDuration:10});
             }catch(_){}
         }
     });
-    console.warn("[infection] scriptEvent ok");
 }catch(e){ console.warn("[infection] scriptEvent fail "+e); }
 
-console.warn("[infection] ready entityHurt");

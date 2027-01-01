@@ -1,16 +1,3 @@
-import {
-    world,
-    system,
-    CustomComponentParameters,
-    ItemComponentBeforeDurabilityDamageEvent,
-    ItemComponentCompleteUseEvent,
-    ItemComponentConsumeEvent,
-    ItemComponentHitEntityEvent,
-    ItemComponentMineBlockEvent,
-    ItemComponentUseEvent,
-    ItemComponentUseOnEvent,
-} from "@minecraft/server";
-import { shootCommon, shootRepeat } from "./globalVar/u.js";
 import "./infection.js";
 import "./horde.js";
 import "./experience.js";

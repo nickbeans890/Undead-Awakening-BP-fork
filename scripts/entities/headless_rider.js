@@ -9,8 +9,6 @@ import { impactDust } from "../fx.js";
 const BOSS = "udaw:headless_rider";
 const MUSIC_ID = "udaw.ghosts_n_heroes";
 const MUSIC_NOTICE_KEY = "udaw.rider.music";
-const HAY = "minecraft:hay_block"; // base del espantapájaros
-const FACES = ["minecraft:carved_pumpkin", "minecraft:lit_pumpkin"]; // cabeza del espantapájaros
 const MINION_TAG = "udaw_headless_rider_minion";
 const MAX_MINIONS = 6;
 const THINK_EVERY = 5; // ticks entre decisiones (un solo bucle, solo recorre jefes vivos)
@@ -389,10 +387,7 @@ function endHead(s, broken) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  MOVIMIENTOS NUEVOS DEL JINETE (pegar tal cual)
-//
-//  1. Borra tu `const ABILITIES = {...};` actual.
-//  2. Pega TODO este bloque justo antes de "// ───────── Cerebro del jefe ─────────".
+//  MOVIMIENTOS DEL JINETE
 // ═══════════════════════════════════════════════════════════════════════════
 
 // ───────── Utilidades extra ─────────

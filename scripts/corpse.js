@@ -86,11 +86,8 @@ const FALLBACK_TICKS = 15;
 // Cada cuanto se repasa el mundo en busca de cadaveres que el script no
 // haya visto (por si el motor no dispara entitySpawn al transformar).
 //
-// ANTES: se recorria TODA la dimension cada 5 ticks, y una vez por cada
-// tipo de cadaver pendiente: en una oleada de 15 zombis eso eran hasta 30
-// barridos completos de la dimension por segundo.
-// AHORA: una busqueda espacial (radio corto) alrededor de cada muerte
-// pendiente, y cada 10 ticks.
+// Es una busqueda de radio corto alrededor de cada muerte pendiente, nunca
+// por toda la dimension.
 const RESCAN_TICKS = 10;
 const RESCAN_RADIUS = 4;
 
@@ -109,7 +106,7 @@ const MAX_SLIDE_SPEED = 0.8;
 const BASE_IMPULSE = 0.35;
 // Velocidad a la que el "flap" (la inclinacion del torso y el arrastre de
 // las extremidades) llega a 1. Con 0.3 un empujon normal ya da la respuesta
-// completa; con 0.6 los conservatism se quedaban en la mitad.
+// completa; con 0.6 los empujones se quedaban en la mitad.
 const FLAP_REFERENCE = 0.3;
 // Giro lento mientras desliza, en grados por tick.
 const SPIN_MIN_DEG = 1.5;
@@ -137,44 +134,6 @@ const knownCorpses = new Map();
 const activeCorpses = new Map();
 // Muertes esperando a que su cadaver aparezca (lo crea la transformacion).
 const pendingDeaths = [];
-
-// DIAGNOSTICO: una traza por tipo de zombi en el content log, para saber
-// que ids mueren y cuales no entran en la lista de cadaveres. Se puede quitar
-// cuando el ragdoll este validado.
-const reportedTypes = new Set();
-
-function trace(typeId, message) {
-    if (reportedTypes.has(typeId)) return;
-    reportedTypes.add(typeId);
-    console.warn(`[corpse] ${typeId}: ${message}`);
-}
-
-// DIAGNOSTICO: tres muestras de velocidad por cadaver (ticks 1, 5 y 15) para
-// ver en el content log si el corpse se desliza, si cae o si se queda
-// clavado en el sitio.
-const movementSamples = new Map();
-
-function sampleMovement(corpse, state) {
-    if (state.ticks !== 1 && state.ticks !== 5 && state.ticks !== 15) return;
-    const typeId = corpse.typeId;
-    const count = movementSamples.get(typeId) ?? 0;
-    if (count >= 3) return;
-    movementSamples.set(typeId, count + 1);
-    let speed = 0;
-    let vertical = 0;
-    let height = 0;
-    try {
-        const velocity = corpse.getVelocity();
-        speed = Math.hypot(velocity.x, velocity.z);
-        vertical = velocity.y;
-        height = corpse.location.y;
-    } catch {
-        // sin datos de velocidad
-    }
-    console.warn(
-        `[corpse] ${typeId}: tick ${state.ticks} vel ${speed.toFixed(3)} vy ${vertical.toFixed(3)} alt ${height.toFixed(2)}`
-    );
-}
 
 function setProperty(entity, id, value) {
     try {
@@ -266,7 +225,6 @@ function setupCorpse(corpse, death) {
 
     purgeInvalidCorpses();
     if (activeCorpses.size >= MAX_CORPSES) {
-        trace(corpse.typeId, "se omite por limite de cadaveres vivos");
         try {
             corpse.remove();
         } catch {
@@ -356,10 +314,6 @@ function applyDeathImpulse(corpse, death, state) {
         (Math.atan2(-death.vx, death.vz) * 180) / Math.PI,
         Math.min(1, Math.max(0, (speed - BASE_IMPULSE) / (MAX_SLIDE_SPEED - BASE_IMPULSE)))
     );
-    trace(
-        corpse.typeId,
-        `cadaver creado empuje ${speed.toFixed(2)} (muerte vel ${(death.pushSpeed ?? 0).toFixed(2)})`
-    );
 }
 
 // Bucle de fisicas: rozamiento, giro lento y escritura de las properties
@@ -408,7 +362,6 @@ function updateCorpses() {
             } else if (state.ticks > 3) {
                 state.setup = false;
                 startRagdoll(corpse, state.yaw + 180, 0);
-                trace(corpse.typeId, "cadaver creado sin impulso");
             }
         }
 
@@ -439,8 +392,6 @@ function updateCorpses() {
         } catch {
             // sin velocidad, el cadaver se queda donde esta
         }
-
-        sampleMovement(corpse, state);
 
         // Si el cadaver no se mueve (choque con una pared, con otro cadaver
         // o con un bloque) se frena en el sitio.
@@ -509,7 +460,6 @@ function agePendingDeaths() {
             const location = groundLocation(dimension, { x: death.x, y: death.y, z: death.z });
             const corpse = dimension.spawnEntity(death.corpseId, location);
             setupCorpse(corpse, death);
-            trace(death.corpseId, "transformacion no aplicada: cadaver creado a mano");
         } catch (error) {
             console.warn("[corpse] no se pudo crear el cadaver de reserva:", error);
         }
@@ -558,14 +508,7 @@ try {
             if (!dead || !dead.isValid) return;
             if (IGNORED_DEATHS.has(dead.typeId)) return;
             const corpseId = corpseLook.get(dead.id) ?? CORPSE_MAP.get(dead.typeId);
-            if (!corpseId) {
-                // DIAGNOSTICO: avisa de los zombis que mueren sin estar en
-                // la lista de cadaveres, para saber que ids hay que cubrir.
-                if (dead.typeId.startsWith("udaw:") || dead.typeId === "minecraft:zombie") {
-                    trace(dead.typeId, "muere pero no esta en la lista de cadaveres");
-                }
-                return;
-            }
+            if (!corpseId) return;
 
             // Velocidad del zombi al morir: incluye el empujon del arma.
             // OJO: al entrar en estado "dying" el motor suele reiniciar esta

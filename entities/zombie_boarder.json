@@ -91,6 +91,7 @@
                 "priority": 1
             },
             "minecraft:behavior.nearest_attackable_target": {
+                "scan_interval": 20,
                 "priority": 0,
                 "must_see": false,
                 "must_see_forget_duration": 5,
@@ -254,7 +255,7 @@
                 "value": 0.08
             },
             "minecraft:loot": {
-                "table": "loot_tables/entities/zombie_comun.json"
+                "table": "loot_tables/entities/zombie_boarder.json"
             },
             "minecraft:can_join_raid": {},
             "minecraft:on_death": {

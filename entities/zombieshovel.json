@@ -112,6 +112,7 @@
                 "priority": 1
             },
             "minecraft:behavior.nearest_attackable_target": {
+                "scan_interval": 20,
                 "priority": 0,
                 "must_see": false,
                 "must_see_forget_duration": 5,
@@ -245,7 +246,7 @@
                 "max_turn": 30
             },
             "minecraft:loot": {
-                "table": "loot_tables/entities/zombie_comun.json"
+                "table": "loot_tables/entities/zombie_shovel.json"
             },
             "minecraft:on_death": {
                 "event": "udaw:become_corpse",

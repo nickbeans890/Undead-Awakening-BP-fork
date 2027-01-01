@@ -1,7 +1,7 @@
-import { world, system } from "@minecraft/server";
+import { system } from "@minecraft/server";
+import { trackType } from "../globalVar/tracker.js";
 
-const ENTITY_ID    = "udaw:zombietnt";
-const DIMENSIONS   = ["overworld", "nether", "the_end"];
+const tntZombies = trackType("udaw:zombietnt");
 
 const explodingEntities = new Set();
 
@@ -44,39 +44,21 @@ function onStopExploding(entity) {
 }
 
 system.runInterval(() => {
-    // Ids vivos de TODAS las dimensiones: si se limpiara dimension a dimension,
-    // el barrido del Nether borraria a los que estan explotando en el
-    // Overworld y el efecto de inicio se repetiria sin parar.
-    const aliveIds = new Set();
-
-    for (const dimName of DIMENSIONS) {
-        let dimension;
-        try { dimension = world.getDimension(dimName); }
-        catch (_) { continue; }
-
-        let entities;
-        try { entities = dimension.getEntities({ type: ENTITY_ID }); }
-        catch (_) { continue; }
-
-        for (const entity of entities) {
-            try {
-                const id = entity.id;
-                aliveIds.add(id);
-                const isExploding  = entity.hasComponent("minecraft:is_baby");
-                const wasExploding = explodingEntities.has(id);
-
-                if (isExploding && !wasExploding) {
-                    explodingEntities.add(id);
-                    onStartExploding(entity);
-                } else if (!isExploding && wasExploding) {
-                    explodingEntities.delete(id);
-                    onStopExploding(entity);
-                }
-            } catch (_) {}
-        }
+    for (const [id, entity] of tntZombies) {
+        try {
+            if (!entity.isValid) { tntZombies.delete(id); continue; }
+            const isExploding = entity.hasComponent("minecraft:is_baby");
+            if (isExploding === explodingEntities.has(id)) continue;
+            if (isExploding) {
+                explodingEntities.add(id);
+                onStartExploding(entity);
+            } else {
+                explodingEntities.delete(id);
+                onStopExploding(entity);
+            }
+        } catch (_) {}
     }
-
     for (const id of explodingEntities) {
-        if (!aliveIds.has(id)) explodingEntities.delete(id);
+        if (!tntZombies.has(id)) explodingEntities.delete(id);
     }
 }, 2);

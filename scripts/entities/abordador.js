@@ -1,4 +1,5 @@
 import { world, system, GameMode } from "@minecraft/server";
+import { trackType } from "../globalVar/tracker.js";
 
 /* ================= ABORDADOR =================
  * udaw:zombie_boarder: el JUEGO dispara el garfio (ranged_attack vanilla,
@@ -9,6 +10,7 @@ import { world, system, GameMode } from "@minecraft/server";
 
 const BOARDER_ID = "udaw:zombie_boarder";
 const HOOK_ID = "udaw:grapple_hook";
+const boardersAlive = trackType(BOARDER_ID);
 const DIMENSIONS = ["overworld", "nether", "the_end"];
 
 const GRAPPLE_RANGE = 24;
@@ -336,14 +338,8 @@ function ascendStep(b, job) {
 }
 
 system.runInterval(() => {
-    for (const dimId of DIMENSIONS) {
-        let dimension = null;
-        try { dimension = world.getDimension(dimId); } catch (_) { continue; }
-        let boarders = [];
-        try { boarders = dimension.getEntities({ type: BOARDER_ID }); } catch (_) { continue; }
-        for (const b of boarders) {
-            try { stepBoarder(b); } catch (_) {}
-        }
+    for (const b of boardersAlive.values()) {
+        try { if (b.isValid) stepBoarder(b); } catch (_) {}
     }
 }, 10);
 
@@ -615,33 +611,27 @@ try {
 
 // Watchdog hibrido cada 5s: si el vanilla no dispara teniendo presa a tiro
 // (8-24 bloques), tiro dirigido por encima de la presa. Nunca ametralla:
-// lastShot manda y el intervalo es largo. Barato: 1 getEntities por boarder.
+// lastShot manda y el intervalo es largo. Cuesta 1 getEntities por abordador.
 system.runInterval(() => {
     let now = 0;
     try { now = system.currentTick; } catch (_) { return; }
-    for (const dimId of DIMENSIONS) {
-        let dimension = null;
-        try { dimension = world.getDimension(dimId); } catch (_) { continue; }
-        let boarders = [];
-        try { boarders = dimension.getEntities({ type: BOARDER_ID }); } catch (_) { continue; }
-        for (const b of boarders) {
-            try {
-                if (!b.isValid) continue;
-                if (jobs.has(b.id)) continue; // ya izando
-                let last = 0;
-                try { last = lastShot.get(b.id) || 0; } catch (_) {}
-                if (now - last < 160) continue; // tiro hace <8s: colabora
-                const prey = findBoardPrey(b);
-                if (!prey) continue;
-                const bl = b.location;
-                const pl = prey.location;
-                const pdx = pl.x - bl.x;
-                const pdz = pl.z - bl.z;
-                const pd2 = pdx * pdx + pdz * pdz;
-                if (pd2 < 64 || pd2 > 576) continue; // solo anillo 8..24
-                fireDirected(b, prey);
-            } catch (_) {}
-        }
+    for (const b of boardersAlive.values()) {
+        try {
+            if (!b.isValid) continue;
+            if (jobs.has(b.id)) continue; // ya izando
+            let last = 0;
+            try { last = lastShot.get(b.id) || 0; } catch (_) {}
+            if (now - last < 160) continue; // tiro hace <8s: colabora
+            const prey = findBoardPrey(b);
+            if (!prey) continue;
+            const bl = b.location;
+            const pl = prey.location;
+            const pdx = pl.x - bl.x;
+            const pdz = pl.z - bl.z;
+            const pd2 = pdx * pdx + pdz * pdz;
+            if (pd2 < 64 || pd2 > 576) continue; // solo anillo 8..24
+            fireDirected(b, prey);
+        } catch (_) {}
     }
 }, 100);
 

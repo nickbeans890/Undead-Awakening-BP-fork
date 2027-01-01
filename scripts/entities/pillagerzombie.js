@@ -1,10 +1,11 @@
-import { world, system } from "@minecraft/server";
+import { world, system, GameMode } from "@minecraft/server";
 import { hasHeavyChestplate } from "../globalVar/u.js";
+import { trackType } from "../globalVar/tracker.js";
+import { floorPlayer } from "../floored.js";
 
 /* ================= CONFIG PILLAGERZOMBIE ================= */
 
 const ENTITY_ID          = "udaw:pillagerzombie";
-const DIMENSIONS         = ["overworld", "nether", "the end"];
 const TACKLE_COOLDOWN    = 200;
 const TACKLE_RANGE       = 12;
 const IMPULSE_POWER      = 1.8;
@@ -16,7 +17,6 @@ const KNOCKDOWN_ANIM     = "animation.humanoid.tackled";
 /* ================= CONFIG VINDICATORZOMBIE ================= */
 
 const VIND_ID   = "udaw:vindicatorzombie";
-const PARTICLE  = "minecraft:critical_hit_emitter";
 
 /* ================= EVOCATOR ================= */
 
@@ -27,7 +27,6 @@ const EVOCATOR_ANIM1_TICKS = 80;
 const EVOCATOR_ANIM2_TICKS = 40;
 
 const BLUE_FLAME           = "minecraft:blue_flame_particle";
-const RED_FLAME            = "minecraft:basic_flame_particle";
 
 /* ================= ESTADO ================= */
 
@@ -40,7 +39,8 @@ const berserkActive     = new Set();
 const particleLoops     = new Map();
 
 const evocatorCooldowns = new Map();
-const evocatorTracked   = new Set();
+const evocatorTracked   = trackType(EVOCATOR_ID);
+const pillagerTracked   = trackType(ENTITY_ID);
 const evocatorNextAttack = new Map();
 
 /* ================= UTILIDADES ================= */
@@ -60,7 +60,7 @@ function isCreativePlayer(entity) {
         return false;
 
     try {
-        return entity.getGameMode() === "creative";
+        return entity.getGameMode() === GameMode.Creative;
     } catch (_) {
         return false;
     }
@@ -87,6 +87,14 @@ function isNeutralMob(typeId) {
     );
 }
 
+const TACKLE_PREY = new Set([
+    "minecraft:player",
+    "minecraft:villager",
+    "minecraft:villager_v2",
+    "minecraft:iron_golem",
+    "minecraft:wandering_trader"
+]);
+
 function findTarget(entity) {
 
     const candidates = entity.dimension.getEntities({
@@ -105,24 +113,13 @@ function findTarget(entity) {
     let best = null;
     let bestDist = Infinity;
 
+    const from = entity.location;
     for (const e of candidates) {
 
-        if (e === entity)
+        if (!TACKLE_PREY.has(e.typeId) || isCreativePlayer(e))
             continue;
 
-        if (isCreativePlayer(e))
-            continue;
-
-        if (![
-            "minecraft:player",
-            "minecraft:villager",
-            "minecraft:villager_v2",
-            "minecraft:iron_golem",
-            "minecraft:wandering_trader"
-        ].includes(e.typeId))
-            continue;
-
-        const d = dist3D(entity.location, e.location);
+        const d = dist3D(from, e.location);
 
         if (d < bestDist) {
             best = e;
@@ -151,24 +148,13 @@ function findEvocatorTarget(entity) {
     let best = null;
     let bestDist = Infinity;
 
+    const from = entity.location;
     for (const e of candidates) {
 
-        if (e === entity)
+        if (!TACKLE_PREY.has(e.typeId) || isCreativePlayer(e))
             continue;
 
-        if (isCreativePlayer(e))
-            continue;
-
-        if (![
-            "minecraft:player",
-            "minecraft:villager",
-            "minecraft:villager_v2",
-            "minecraft:iron_golem",
-            "minecraft:wandering_trader"
-        ].includes(e.typeId))
-            continue;
-
-        const d = dist3D(entity.location, e.location);
+        const d = dist3D(from, e.location);
 
         if (d < bestDist) {
             best = e;
@@ -224,21 +210,7 @@ function applyKnockdown(victim) {
                 showParticles: false
             });
 
-            victim.runCommand(
-                "inputpermission set @s movement disabled"
-            );
-
-            system.runTimeout(() => {
-
-                try {
-
-                    victim.runCommand(
-                        "inputpermission set @s movement enabled"
-                    );
-
-                } catch (_) {}
-
-            }, KNOCKDOWN_DURATION);
+            floorPlayer(victim, KNOCKDOWN_DURATION);
 
         } else {
 
@@ -752,24 +724,6 @@ function executeEvocatorAttack2(entity) {
     }, 40);
 }
 
-/* ================= SPAWN EVOCATOR ================= */
-
-try {
-    world.afterEvents.entitySpawn.subscribe((event) => {
-    
-        const entity = event.entity;
-    
-        if (entity.typeId !== EVOCATOR_ID)
-            return;
-    
-        evocatorTracked.add(entity);
-    
-        evocatorNextAttack.set(entity.id, 1);
-    });
-} catch (error) {
-    console.warn(`[event] Could not subscribe to world.entitySpawn: ${error}`);
-}
-
 /* ================= LIMPIAR ================= */
 
 try {
@@ -802,7 +756,7 @@ try {
     
         if (entity.typeId === EVOCATOR_ID) {
     
-            evocatorTracked.delete(entity);
+            evocatorTracked.delete(entity.id);
     
             evocatorCooldowns.delete(id);
     
@@ -819,56 +773,23 @@ system.runInterval(() => {
 
     const tick = system.currentTick;
 
-    for (const dimId of DIMENSIONS) {
-
-        let dimension;
+    for (const entity of pillagerTracked.values()) {
 
         try {
 
-            dimension = world.getDimension(dimId);
+            const id = entity.id;
 
-        } catch (_) {
-            continue;
-        }
+            if (!entity.isValid || tick < (cooldownMap.get(id) ?? 0))
+                continue;
 
-        let entities;
+            if (!findTarget(entity))
+                continue;
 
-        try {
+            cooldownMap.set(id, tick + TACKLE_COOLDOWN);
 
-            entities = dimension.getEntities({
-                type: ENTITY_ID
-            });
+            executeTackle(entity);
 
-        } catch (_) {
-            continue;
-        }
-
-        for (const entity of entities) {
-
-            try {
-
-                const id = entity.id;
-
-                const readyAt = cooldownMap.get(id) ?? 0;
-
-                if (tick < readyAt)
-                    continue;
-
-                const target = findTarget(entity);
-
-                if (!target)
-                    continue;
-
-                cooldownMap.set(
-                    id,
-                    tick + TACKLE_COOLDOWN
-                );
-
-                executeTackle(entity);
-
-            } catch (_) {}
-        }
-
+        } catch (_) {}
     }
 
 }, 10);
@@ -881,7 +802,7 @@ system.runInterval(() => {
 
     const tick = system.currentTick;
 
-    for (const entity of evocatorTracked) {
+    for (const entity of evocatorTracked.values()) {
 
         try {
 
@@ -922,7 +843,7 @@ system.runInterval(() => {
 
         } catch (_) {
 
-            evocatorTracked.delete(entity);
+            evocatorTracked.delete(entity.id);
         }
     }
 

@@ -2,11 +2,11 @@
  * hasta ti, y siguen a punetazos. Si a uno con barril le alcanza el fuego, revienta
  * casi en el acto y se lleva por delante a los suyos. El fusible de cerca es del motor. */
 
-import { world, system } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import { corpseLook } from "../corpse.js";
 import { dangerRing } from "../fx.js";
 import { lob } from "./zombie_golem.js";
-import { attempt, begin, burning, eachTick, face, finish, flat, herd, isFire, preyOf, riding, sees, sound } from "./zombie_kit.js";
+import { attempt, begin, burning, eachTick, face, flat, herd, isFire, preyOf, riding, sees, sound } from "./zombie_kit.js";
 
 const BARREL = "udaw:tnt_barrel";
 const THROWER_CHANCE = 0.4;

@@ -10,7 +10,15 @@ Todas las versiones relevantes de Undead Awakening.
 - **Puntos de guardado**: agacharse, saltar o recibir un golpe lo para, y se sigue desde el ultimo paso hecho, aunque sea otro jugador. El canon lo recuerda al recargar el mundo, igual que la municion. La municion se gasta al entrar en la boca; con ella dentro, el pedernal sirve para terminar.
 - Quien va montado empuja el canon de pie en vez de ir sentado. El asiento esta un poco mas atras.
 - Corregido: al cargar, el jugador quedaba un bloque enterrado.
-- Codigo en `scripts/entities/cannon_reload.js`.
+- Cada carga gasta 1 de polvora, al meterla. Al recoger el canon se devuelve.
+- **Bala rasa**: dana a 3 bloques del impacto, abolla el sitio y rebota hasta 3 veces si llega rasante. Suelo blando: hoyo y tierra hundida. Suelo duro: media losa y grietas. Muros: el primer impacto agrieta y el segundo rompe. Atraviesa madera, cristal y hojas. La arena, la grava y el barro se la tragan. Con `mobGriefing` apagada no toca los bloques, pero hiere y rebota igual.
+- Antes el efecto esperaba a que el juego diera la bala por posada (`isOnGround`), cosa que una bala clavada no parece hacer; ahora usa el aviso de choque (`projectileHitBlock`).
+- La metralla y el aceite llevan `variant` 1, para verse mas pequenas que la bala.
+- Codigo en `scripts/entities/cannon_reload.js` y `scripts/entities/cannonball.js`.
+
+### Fortaleza y diario
+- Los guardias a pie que persiguen a alguien sin verlo y llevan 4 s sin avanzar saltan hacia el, por si los frena un mueble.
+- Pagina del Mariscal en el bestiario.
 
 ### Asedios y mobGriefing
 - Con `mobGriefing` apagada, el minero y el lenador no rompen bloques y el constructor no pone tierra: pelean como un zombi normal. Al encenderla vuelven a asediar en un par de segundos.

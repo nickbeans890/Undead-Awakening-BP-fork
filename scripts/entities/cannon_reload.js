@@ -24,11 +24,13 @@ export const labelOf = (load) => `udaw.cannon.load.${load}`;
 const STAGE = "udaw:cannon_stage";     // pasos hechos: 0 sucio ... 5 listo
 const LOAD = "udaw:cannon_load";
 export const READY = 5;
-const BALL_IN = 4;
+const BALL_IN = 4, POWDER_IN = 2;
+export const POWDER = "minecraft:gunpowder";          // una por disparo, sea cual sea la municion
 
 export const getStage = (cannon) => cannon.getDynamicProperty(STAGE) ?? 1;   // uno nuevo viene limpio
 export const getLoad = (cannon) => cannon.getDynamicProperty(LOAD);
 export const needsOnlyRam = (cannon) => getStage(cannon) === BALL_IN;
+export const hasPowder = (cannon) => getStage(cannon) >= POWDER_IN;
 export function emptyCannon(cannon) {
     cannon.setDynamicProperty(STAGE, 0);
     cannon.setDynamicProperty(LOAD, undefined);
@@ -111,9 +113,9 @@ function take(player, typeId, amount) {
     return true;
 }
 
-function missing(player, typeId) {
+function missing(player, typeId, amount = LOADS[typeId].cost) {
     const key = typeId.startsWith("udaw:") ? `item.${typeId}` : `item.${typeId.replace("minecraft:", "")}.name`;
-    bar(player, raw("§c", { translate: "udaw.cannon.missing" }, ` ${LOADS[typeId].cost}x `, { translate: key }));
+    bar(player, raw("§c", { translate: "udaw.cannon.missing" }, ` ${amount}x `, { translate: key }));
 }
 
 /** Sitio junto a la boca, a la altura del suelo; undefined si no cabe. */
@@ -172,6 +174,7 @@ export function startReload(player, cannon, typeId) {
     const spec = LOADS[ammo];
     if (!spec) return;
     if (stage < BALL_IN && count(player, ammo) < spec.cost) { missing(player, ammo); return; }
+    if (stage < POWDER_IN && !count(player, POWDER)) { missing(player, POWDER, 1); return; }
     if (!standingSpot(cannon)) { bar(player, t("udaw.cannon.no_room")); return; }
 
     const mount = riddenCannon(player);
@@ -245,6 +248,7 @@ function advance(s) {
     s.tick++;
     step.at[s.tick]?.(s);
     if (s.tick === step.done) {
+        if (step.name === "powder" && !take(player, POWDER, 1)) { stop(s); missing(player, POWDER, 1); return; }
         if (step.name === "ball") {
             if (!take(player, s.ammo, s.spec.cost)) { stop(s); missing(player, s.ammo); return; }
             cannon.setDynamicProperty(LOAD, s.spec.load);

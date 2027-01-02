@@ -6,6 +6,12 @@
             "runtime_identifier": "arrow",
             "is_summonable": true
         },
+        "component_groups": {
+            "udaw:small_shot": { "minecraft:variant": { "value": 1 } }
+        },
+        "events": {
+            "udaw:small_shot": { "add": { "component_groups": [ "udaw:small_shot" ] } }
+        },
         "components": {
             "minecraft:physics": {
                 "has_collision": true,

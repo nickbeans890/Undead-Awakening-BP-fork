@@ -1,7 +1,8 @@
 import { cannonBlast } from "../fx.js";
 import { world, system, ItemStack } from "@minecraft/server";
 import { raw } from "../i18n.js";
-import { LOADS, READY, emptyCannon, getLoad, getStage, itemOf, labelOf, loaderOf, needsOnlyRam, riddenCannon, startReload } from "./cannon_reload.js";
+import { prepareSlug } from "./cannonball.js";
+import { LOADS, POWDER, READY, emptyCannon, hasPowder, getLoad, getStage, itemOf, labelOf, loaderOf, needsOnlyRam, riddenCannon, startReload } from "./cannon_reload.js";
 
 const CANNON_ID      = "udaw:cannon";
 const BULLET_ID      = "udaw:cannonbullet";
@@ -12,10 +13,8 @@ const mountedPlayers = new Map(); // id del jugador -> { cannon, push, at }
 
 /* ================= UTILIDADES ================= */
 
-function refundLoad(player, load) {
-    const itemId = itemOf(load);
-    if (!itemId) return;
-    const stack = new ItemStack(itemId, LOADS[itemId].cost);
+function refund(player, itemId, amount) {
+    const stack = new ItemStack(itemId, amount);
     try {
         const inv = player.getComponent("inventory").container;
         if (inv && inv.emptySlotsCount > 0) {
@@ -173,10 +172,8 @@ function fireCannon(player, cannon) {
 
                 bullet.applyImpulse({ x: ox * speed, y: oy * speed, z: oz * speed });
                 if (isIncendiary) { try { bullet.addTag("udaw:inc"); } catch (_) {} }
-                if (isSolid) {
-                    try { bullet.addTag("udaw:slug"); } catch (_) {}
-                    try { bullet.setDynamicProperty("udaw:shooter", player.id); } catch (_) {}
-                }
+                if (isSolid) prepareSlug(bullet, player, { x: ox, y: oy, z: oz });
+                else bullet.triggerEvent("udaw:small_shot");
 
             } catch {}
         }
@@ -332,7 +329,7 @@ try {
     
         if (target.typeId !== CANNON_ID) return;
     
-        // Sneak recoger (+ reembolso de la carga si llevaba)
+        // Sneak recoger (+ reembolso de la carga y la polvora si llevaba)
         if (player.isSneaking && (!itemStack || itemStack.typeId !== FLINT_STEEL)) {
     
             event.cancel = true;
@@ -345,7 +342,8 @@ try {
                     const dim = target.dimension;
     
                     const load = getLoad(target);
-                    if (load) refundLoad(player, load);
+                    if (load) refund(player, itemOf(load), LOADS[itemOf(load)].cost);
+                    if (hasPowder(target)) refund(player, POWDER, 1);
     
                     target.remove();
     

@@ -394,6 +394,31 @@ function garrison(dimension, people) {
   }
 }
 
+/** Los muebles cortan el paso: al que persigue a alguien sin verlo y no avanza, un salto hacia el. */
+const stuck = new Map();                      // id -> { x, z, time }
+const NIMBLE = new Set(RELIEVES.map(([type]) => type));      // los que van a pie
+const STUCK = 4;                              // segundos sin avanzar
+function unstick(dimension) {
+  const seen = new Set();
+  for (const mob of dimension.getEntities({ tags: [GUARD] })) attempt(() => {
+    const prey = mob.target;
+    if (!prey?.isValid || !NIMBLE.has(mob.typeId)) return;
+    const a = mob.location, b = prey.location, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+    if (d < 2.5 || d > 16 || Math.abs(b.y - a.y) > 3) return;
+    seen.add(mob.id);
+    const last = stuck.get(mob.id);
+    if (!last || Math.hypot(a.x - last.x, a.z - last.z) > 0.5) { stuck.set(mob.id, { x: a.x, z: a.z, time: 0 }); return; }
+    if (++last.time < STUCK) return;
+    last.time = 0;
+    // Quieto pero viendolo: esta disparando, no atascado
+    const eye = mob.getHeadLocation(), to = prey.getHeadLocation(), look = { x: to.x - eye.x, y: to.y - eye.y, z: to.z - eye.z };
+    if (mob.typeId !== "minecraft:vindicator" && !dimension.getBlockFromRay(eye, look, { maxDistance: Math.hypot(look.x, look.y, look.z), includePassableBlocks: false })) return;
+    const turn = (Math.random() - 0.5) * 1.6, c = Math.cos(turn), n = Math.sin(turn);      // un poco a un lado, por si delante hay pared
+    mob.applyImpulse({ x: (dx * c - dz * n) / d * 0.28, y: 0.44, z: (dx * n + dz * c) / d * 0.28 });
+  });
+  for (const id of stuck.keys()) if (!seen.has(id)) stuck.delete(id);
+}
+
 let next;                                     // cuando toca el siguiente refuerzo
 const reserves = () => overworld().getEntities({ tags: [EXTRA] }).filter((e) => !e.typeId.includes("corpse"));
 const dismiss = () => attempt(() => { for (const e of reserves()) e.remove(); });
@@ -467,6 +492,7 @@ function step() {
   openVortex(dimension);
   keepMarshal(dimension);
   garrison(dimension, people);
+  unstick(dimension);
   if (people.some(({ local }) => outside(local) < FORGET)) reinforce(dimension, people); else dismiss();
   for (const { player, local } of people) {
     if (outside(local) < 48) discover(player, "fortress");

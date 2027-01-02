@@ -10,6 +10,18 @@
                     "type": "bool",
                     "default": false,
                     "client_sync": true
+                },
+                "udaw:reload": {
+                    "type": "int",
+                    "range": [0, 5],
+                    "default": 0,
+                    "client_sync": true
+                },
+                "udaw:load_kind": {
+                    "type": "int",
+                    "range": [0, 2],
+                    "default": 0,
+                    "client_sync": true
                 }
             }
         },
@@ -24,7 +36,7 @@
                 "interact_text": "interact",
                 "pull_in_entities": false,
                 "seats": {
-                    "position": [0, 0.5, -1.8],
+                    "position": [0, 0.4, -2.15],
                     "lock_rider_rotation": 90,
                     "max_rider_count": 1
                 },

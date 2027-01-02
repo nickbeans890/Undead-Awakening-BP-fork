@@ -4,6 +4,13 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### El canon se carga a mano
+- Sin enfriamiento: despues de disparar hay que limpiarlo, meter la polvora, empujarla, meter la municion y empujar otra vez (unos 13 s). Clic con la municion en la mano, montado o a pie.
+- El jugador se coloca junto a la boca, se ve en tercera persona y al acabar recupera la camara; si iba montado, vuelve a su sitio. Uno nuevo viene limpio y se salta el primer paso.
+- **Puntos de guardado**: agacharse, saltar o recibir un golpe lo para, y se sigue desde el ultimo paso hecho, aunque sea otro jugador. El canon lo recuerda al recargar el mundo, igual que la municion. La municion se gasta al entrar en la boca; con ella dentro, el pedernal sirve para terminar.
+- Quien va montado empuja el canon de pie en vez de ir sentado. El asiento esta un poco mas atras.
+- Codigo en `scripts/entities/cannon_reload.js`.
+
 ### Asedios y mobGriefing
 - Con `mobGriefing` apagada, el minero y el lenador no rompen bloques y el constructor no pone tierra: pelean como un zombi normal. Al encenderla vuelven a asediar en un par de segundos.
 

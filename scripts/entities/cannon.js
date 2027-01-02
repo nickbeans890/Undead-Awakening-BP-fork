@@ -1,100 +1,29 @@
 import { cannonBlast } from "../fx.js";
 import { world, system, ItemStack } from "@minecraft/server";
-import { t, raw } from "../i18n.js";
+import { raw } from "../i18n.js";
+import { LOADS, READY, emptyCannon, getLoad, getStage, itemOf, labelOf, loaderOf, needsOnlyRam, riddenCannon, startReload } from "./cannon_reload.js";
 
 const CANNON_ID      = "udaw:cannon";
 const BULLET_ID      = "udaw:cannonbullet";
-const NUGGET_ITEM    = "minecraft:iron_nugget";
-const INGOT_ITEM     = "minecraft:iron_ingot";
-const OIL_ITEM       = "udaw:oil_bottle";
 const FLINT_STEEL    = "minecraft:flint_and_steel";
 const SPAWN_EGG      = "udaw:cannon_spawn_egg";
 
-const SHOOT_COOLDOWN = 300;
-
-// Cargas: objeto en mano -> tipo, coste y etiqueta (clave de traduccion)
-const LOADS = {
-    [OIL_ITEM]:    { load: "incendiary", cost: 1,  label: "udaw.cannon.load.incendiary" },
-    [INGOT_ITEM]:  { load: "solid",      cost: 2,  label: "udaw.cannon.load.solid" },
-    [NUGGET_ITEM]: { load: "shrapnel",   cost: 20, label: "udaw.cannon.load.shrapnel" }
-};
-const LOAD_ITEM = {
-    incendiary: OIL_ITEM,
-    solid: INGOT_ITEM,
-    shrapnel: NUGGET_ITEM
-};
-const LOAD_COST = {
-    incendiary: 1,
-    solid: 2,
-    shrapnel: 20
-};
-const LOAD_LABEL = {
-    incendiary: "udaw.cannon.load.incendiary",
-    solid: "udaw.cannon.load.solid",
-    shrapnel: "udaw.cannon.load.shrapnel"
-};
-
-const cannonCooldowns = new Map();
-const mountedPlayers  = new Map();
-const cannonLoads     = new Map(); // cannonId -> "shrapnel" | "solid" | "incendiary"
+const mountedPlayers = new Map(); // id del jugador -> { cannon, push, at }
 
 /* ================= UTILIDADES ================= */
 
-function countItem(player, typeId) {
-    let inv = null;
-    try { inv = player.getComponent("inventory").container; } catch (_) { return 0; }
-    if (!inv) return 0;
-
-    let total = 0;
-
-    for (let i = 0; i < inv.size; i++) {
-        const slot = inv.getItem(i);
-
-        if (slot && slot.typeId === typeId) {
-            total += slot.amount;
-        }
-    }
-
-    return total;
-}
-
-function consumeItems(player, typeId, count) {
-    let inv = null;
-    try { inv = player.getComponent("inventory").container; } catch (_) { return false; }
-    if (!inv) return false;
-
-    let toConsume = count;
-
-    for (let i = 0; i < inv.size && toConsume > 0; i++) {
-        const slot = inv.getItem(i);
-
-        if (!slot || slot.typeId !== typeId) continue;
-
-        if (slot.amount <= toConsume) {
-            toConsume -= slot.amount;
-            inv.setItem(i, undefined);
-        } else {
-            slot.amount -= toConsume;
-            inv.setItem(i, slot);
-            toConsume = 0;
-        }
-    }
-
-    return toConsume <= 0;
-}
-
 function refundLoad(player, load) {
-    const itemId = LOAD_ITEM[load];
-    const count = LOAD_COST[load];
-    if (!itemId || !count) return;
+    const itemId = itemOf(load);
+    if (!itemId) return;
+    const stack = new ItemStack(itemId, LOADS[itemId].cost);
     try {
         const inv = player.getComponent("inventory").container;
         if (inv && inv.emptySlotsCount > 0) {
-            inv.addItem(new ItemStack(itemId, count));
+            inv.addItem(stack);
             return;
         }
     } catch (_) {}
-    try { player.dimension.spawnItem(new ItemStack(itemId, count), player.location); } catch (_) {}
+    try { player.dimension.spawnItem(stack, player.location); } catch (_) {}
 }
 
 function cannonBar(player, text) {
@@ -123,130 +52,44 @@ function getMuzzlePos(cannon) {
 
 /* ================= HOTBAR ================= */
 
-function loadLabel(cannon) {
-    const load = cannonLoads.get(cannon.id);
-    return load ? LOAD_LABEL[load] : null;
+function notReadyBar(player, cannon) {
+    const stage = getStage(cannon);
+    cannonBar(player, raw(
+        "§c",
+        { translate: "udaw.cannon.unloaded_short" },
+        ` §a${"■".repeat(stage)}§8${"■".repeat(READY - stage)} §7| `,
+        { translate: needsOnlyRam(cannon) ? "udaw.cannon.resume" : "udaw.cannon.click_ammo" },
+    ));
 }
 
 function updateActionBar(player, cannon) {
-    const tick = system.currentTick;
-
-    const readyAt = cannonCooldowns.get(cannon.id) ?? 0;
-
-    const remaining = readyAt - tick;
-
-    const loaded = loadLabel(cannon);
-
-    if (remaining > 0) {
-        const seconds = (remaining / 20).toFixed(1);
-
-        if (loaded) {
-            cannonBar(player, raw(
-                { text: "§e" },
-                { translate: loaded },
-                { text: " §7| §c" },
-                { translate: "udaw.cannon.cooldown_label" },
-                { text: " " },
-                { text: `${seconds}s` },
-            ));
-        } else {
-            cannonBar(player, raw(
-                { text: "§e" },
-                { translate: "udaw.cannon.unloaded_short" },
-                { text: " §7| §c" },
-                { translate: "udaw.cannon.cooldown_label" },
-                { text: " " },
-                { text: `${seconds}s` },
-            ));
-        }
-    } else if (!loaded) {
-
-        cannonBar(player, raw(
-            { text: "§c" },
-            { translate: "udaw.cannon.unloaded_short" },
-            { text: " §7| " },
-            { translate: "udaw.cannon.click_ammo" },
-        ));
-
-    } else {
-
-        cannonBar(player, raw(
-            { text: "§a" },
-            { translate: loaded },
-            { text: " §7| §e" },
-            { translate: "udaw.cannon.use_flint" },
-        ));
+    if (getStage(cannon) < READY) {
+        notReadyBar(player, cannon);
+        return;
     }
-}
-
-function tryLoadCannon(player, cannon, typeId) {
-    const spec = LOADS[typeId];
-    if (!spec) return false;
-
-    if (cannonLoads.has(cannon.id)) {
-        cannonBar(player, raw(
-            { text: "§c" },
-            { translate: "udaw.cannon.already_loaded" },
-            { text: " " },
-            { translate: loadLabel(cannon) },
-            { text: " §7| " },
-            { translate: "udaw.cannon.shoot_first" },
-        ));
-        return true;
-    }
-
-    if (countItem(player, typeId) < spec.cost) {
-        cannonBar(player, raw(
-            { text: "§c" },
-            { translate: "udaw.cannon.missing" },
-            { text: " " },
-            { text: `${spec.cost}x ` },
-            { translate: typeId.startsWith("udaw:") ? `item.${typeId}` : `item.minecraft.${typeId.replace("minecraft:", "")}` },
-        ));
-        return true;
-    }
-
-    if (!consumeItems(player, typeId, spec.cost)) {
-        cannonBar(player, t("udaw.cannon.load_failed"));
-        return true;
-    }
-
-    cannonLoads.set(cannon.id, spec.load);
     cannonBar(player, raw(
-        { text: "§a" },
-        { translate: "udaw.cannon.loaded" },
-        { text: " " },
-        { translate: spec.label },
+        "§a",
+        { translate: labelOf(getLoad(cannon)) },
+        " §7| §e",
+        { translate: "udaw.cannon.use_flint" },
     ));
-    try { player.playSound("random.orb"); } catch (_) {}
-    return true;
 }
 
 /* ================= DISPARO ================= */
 
 function fireCannon(player, cannon) {
     const id = cannon.id;
+    if (loaderOf(cannon)) return;
 
-    const tick = system.currentTick;
-
-    const readyAt = cannonCooldowns.get(id) ?? 0;
-
-    if (tick < readyAt) return;
-
-    const load = cannonLoads.get(id);
-
-    if (!load) {
-        cannonBar(player, raw(
-            { text: "§c" },
-            { translate: "udaw.cannon.unloaded_short" },
-            { text: " §7| " },
-            { translate: "udaw.cannon.click_ammo" },
-        ));
+    if (getStage(cannon) < READY) {
+        // Con la bala dentro solo falta atacarla: vale el propio pedernal
+        if (needsOnlyRam(cannon)) startReload(player, cannon);
+        else notReadyBar(player, cannon);
         return;
     }
 
-    cannonLoads.delete(id);
-    cannonCooldowns.set(id, tick + SHOOT_COOLDOWN);
+    const load = getLoad(cannon);
+    emptyCannon(cannon);
 
     // Punteria real: si el que dispara va montado, el tiro sale hacia su
     // vista (3D). La curena ya viene girada del loop de montado.
@@ -427,65 +270,58 @@ function previewTrajectory(player, cannon, load) {
     }
 }
 
-/* ================= MONTAR ================= */
+/* ================= EMPUJAR ================= */
 
-function startCannonLoops(player, cannon) {
+// El que va en el asiento no va sentado: empuja, tira o sujeta segun se mueva el canon
+const PUSH_EVERY = 5;
+let turn = 0;
 
-    if (mountedPlayers.has(player.id)) return;
+function pushAnim(data) {
+    const { cannon, at } = data, now = cannon.location;
+    const rad = cannon.getRotation().y * Math.PI / 180;
+    const ahead = (now.x - at.x) * -Math.sin(rad) + (now.z - at.z) * Math.cos(rad);
+    data.at = { ...now };
+    return Math.abs(ahead) < 0.06 ? "hold" : ahead > 0 ? "push" : "pull";
+}
 
-    try { cannon.setProperty("udaw:aim_on", true); } catch (_) {}
+function mount(player, cannon) {
+    mountedPlayers.set(player.id, { cannon, at: { ...cannon.location }, push: undefined });
+}
 
-    const barLoopId = system.runInterval(() => {
+function dismount(playerId) {
+    const data = mountedPlayers.get(playerId);
+    if (!data) return;
+    mountedPlayers.delete(playerId);
+    try { data.cannon.setProperty("udaw:aim_on", false); } catch (_) {}
+}
 
+system.runInterval(() => {
+    turn++;
+    for (const player of world.getPlayers()) {
         try {
+            const cannon = riddenCannon(player);
+            if (mountedPlayers.get(player.id)?.cannon.id !== cannon?.id) {
+                dismount(player.id);
+                if (cannon) mount(player, cannon);
+            }
+            if (!cannon) continue;
 
-            const playerPos = player.location;
-            const cannonPos = cannon.location;
-
-            const dx = Math.abs(playerPos.x - cannonPos.x);
-            const dz = Math.abs(playerPos.z - cannonPos.z);
-            const dy = Math.abs(playerPos.y - cannonPos.y);
-
-            if (dx > 3 || dz > 3 || dy > 4) {
-                cleanupDismount(player);
-                return;
+            const data = mountedPlayers.get(player.id);
+            const push = pushAnim(data);
+            if (push !== data.push) {
+                data.push = push;
+                player.playAnimation(`animation.humanoid.cannon_${push}`, { controller: "udaw_cannon_push", blendOutTime: 0.2, stopExpression: "!query.is_riding" });
             }
 
+            // Mientras otro lo carga, el canon se queda recto
+            const aiming = !loaderOf(cannon);
+            if (cannon.getProperty("udaw:aim_on") !== aiming) cannon.setProperty("udaw:aim_on", aiming);
+            if (!aiming || turn % 2) continue;
             updateActionBar(player, cannon);
-
-            try {
-                const load = cannonLoads.get(cannon.id);
-                if (load) previewTrajectory(player, cannon, load);
-            } catch {}
-
-        } catch {
-            cleanupDismount(player);
-        }
-
-    }, 10);
-
-    mountedPlayers.set(player.id, {
-        cannon,
-        barLoopId
-    });
-}
-
-function cleanupDismount(player) {
-
-    const data = mountedPlayers.get(player.id);
-
-    if (!data) return;
-
-    system.clearRun(data.barLoopId);
-
-    mountedPlayers.delete(player.id);
-
-    try { data.cannon.setProperty("udaw:aim_on", false); } catch (_) {}
-
-    try {
-        player.onScreenDisplay.setActionBar("");
-    } catch {}
-}
+            if (getStage(cannon) >= READY) previewTrajectory(player, cannon, getLoad(cannon));
+        } catch (_) {}
+    }
+}, PUSH_EVERY);
 
 /* ================= INTERACCION ================= */
 
@@ -508,12 +344,8 @@ try {
                     const pos = target.location;
                     const dim = target.dimension;
     
-                    const load = cannonLoads.get(target.id);
-                    if (load) {
-                        refundLoad(player, load);
-                        cannonLoads.delete(target.id);
-                    }
-                    cannonCooldowns.delete(target.id);
+                    const load = getLoad(target);
+                    if (load) refundLoad(player, load);
     
                     target.remove();
     
@@ -535,7 +367,7 @@ try {
             event.cancel = true;
     
             system.run(() => {
-                tryLoadCannon(player, target, itemStack.typeId);
+                startReload(player, target, itemStack.typeId);
             });
     
             return;
@@ -552,57 +384,32 @@ try {
     
             return;
         }
-    
-        // Montar
-        if (!itemStack && !mountedPlayers.has(player.id)) {
-    
-            system.runTimeout(() => {
-    
-                try {
-                    startCannonLoops(player, target);
-                } catch (e) {
-                    console.warn(`[Cannon] ${e}`);
-                }
-    
-            }, 20);
-        }
     });
 } catch (error) {
     console.warn(`[event] Could not subscribe to world.playerInteractWithEntity: ${error}`);
 }
 
-/* ================= DISPARAR MONTADO ================= */
+/* ================= DESDE EL ASIENTO ================= */
 
+// Montado no se puede hacer clic en el propio canon: vale con usar el objeto
 try {
-    world.afterEvents.itemUse.subscribe((event) => {
-    
+    world.beforeEvents.itemUse.subscribe((event) => {
+
         const player = event.source;
-        const item = event.itemStack;
-    
-        if (!player || item.typeId !== FLINT_STEEL) return;
-    
-        const mountedData = mountedPlayers.get(player.id);
-    
-        if (!mountedData) return;
-    
-        fireCannon(player, mountedData.cannon);
-    });
-} catch (error) {
-    console.warn(`[event] Could not subscribe to world.itemUse: ${error}`);
-}
+        const typeId = event.itemStack?.typeId;
+        if (!LOADS[typeId] && typeId !== FLINT_STEEL) return;
 
-/* ================= LIMPIEZA ================= */
+        const cannon = mountedPlayers.get(player.id)?.cannon;
+        if (!cannon) return;
 
-try {
-    world.afterEvents.entityDie.subscribe((event) => {
-    
-        const entity = event.deadEntity;
-    
-        if (entity.typeId !== CANNON_ID) return;
-    
-        cannonCooldowns.delete(entity.id);
-        cannonLoads.delete(entity.id);
+        event.cancel = true;
+        system.run(() => {
+            if (!cannon.isValid) return;
+            if (typeId === FLINT_STEEL) fireCannon(player, cannon);
+            else startReload(player, cannon, typeId);
+        });
     });
+    world.afterEvents.playerLeave.subscribe(({ playerId }) => dismount(playerId));
 } catch (error) {
-    console.warn(`[event] Could not subscribe to world.entityDie: ${error}`);
+    console.warn(`[event] Could not subscribe to world.itemUse/playerLeave: ${error}`);
 }

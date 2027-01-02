@@ -126,8 +126,12 @@ function standingSpot(cannon) {
         if (dim.getBlockFromRay(from, d, { ...solid, maxDistance: Math.hypot(d.x, d.z) + 0.3 })) return undefined;
         const hit = dim.getBlockFromRay({ x: at.x, y: from.y, z: at.z }, { x: 0, y: -1, z: 0 }, { ...solid, maxDistance: 2.8 });
         if (!hit) return undefined;
-        const y = hit.block.location.y + hit.faceLocation.y;
-        return Math.abs(y - cannon.location.y) <= 1.05 ? { ...at, y } : undefined;
+        // En la cara de arriba el juego puede dar 0 en vez de 1: solo vale para losas y similares
+        const part = hit.faceLocation.y, top = part > 0.05 && part < 0.95 ? part : 1;
+        const y = hit.block.location.y + top, ground = cannon.location.y;
+        if (Math.abs(y - ground) > 1.05) return undefined;
+        // En terreno llano, exactamente a la altura del canon
+        return { ...at, y: Math.abs(y - ground) < 0.2 ? ground : y };
     } catch (_) { return undefined; }
 }
 

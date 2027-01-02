@@ -9,6 +9,7 @@ Todas las versiones relevantes de Undead Awakening.
 - El jugador se coloca junto a la boca, se ve en tercera persona y al acabar recupera la camara; si iba montado, vuelve a su sitio. Uno nuevo viene limpio y se salta el primer paso.
 - **Puntos de guardado**: agacharse, saltar o recibir un golpe lo para, y se sigue desde el ultimo paso hecho, aunque sea otro jugador. El canon lo recuerda al recargar el mundo, igual que la municion. La municion se gasta al entrar en la boca; con ella dentro, el pedernal sirve para terminar.
 - Quien va montado empuja el canon de pie en vez de ir sentado. El asiento esta un poco mas atras.
+- Corregido: al cargar, el jugador quedaba un bloque enterrado.
 - Codigo en `scripts/entities/cannon_reload.js`.
 
 ### Asedios y mobGriefing

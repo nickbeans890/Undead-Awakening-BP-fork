@@ -4,6 +4,15 @@ Todas las versiones relevantes de Undead Awakening.
 
 ## [4.6.0] - 2026-12-12
 
+### Ahogados en tierra
+
+- **Barquero** (rios y lagos): sigue por el agua a quien va por la orilla, pega un remazo que empuja hacia el agua y vuelca los botes normales. El escudo lo aturde; dos golpes hacen que suelte el bote.
+- **Naufrago** (playas, tambien de dia): un cuerpo junto a una caja con botin. Se levanta al acercarse, al darle la espalda o al abrir la caja. Tumbado recibe el doble. Tres de cada diez no se levantan nunca.
+- **Redero** (rios, costa y playas): lanza una red que no deja correr ni saltar. Se corta con 5 golpes, o con 3 de un amigo.
+- **Noche de marea**: algunas noches de lluvia salen en grupo del agua cercana. Mojados van rapidos; en seco, lentos.
+- El abordador y el pescador salen mas en los rios.
+- Pruebas: `/scriptevent udaw:wreck [still]` y `/scriptevent udaw:tide`. Codigo en `scripts/entities/ferryman.js`, `castaway.js`, `netter.js` y `scripts/tide.js`.
+
 ### El canon se carga a mano
 - Sin enfriamiento: despues de disparar hay que limpiarlo, meter la polvora, empujarla, meter la municion y empujar otra vez (unos 13 s). Clic con la municion en la mano, montado o a pie.
 - El jugador se coloca junto a la boca, se ve en tercera persona y al acabar recupera la camara; si iba montado, vuelve a su sitio. Uno nuevo viene limpio y se salta el primer paso.

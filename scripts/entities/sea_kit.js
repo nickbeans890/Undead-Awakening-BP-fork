@@ -25,6 +25,37 @@ export function bob(e, depth, rise = 0.14) {
   return wet(e, depth - 0.15) ? 0 : -0.06;
 }
 
+/** El punto mas alto de esa columna: su altura y si es agua. */
+export function surfaceAt(dimension, x, z) {
+  const top = attempt(() => dimension.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) }));
+  if (!top) return undefined;
+  let y = top.location.y;
+  // Por si la busqueda atraviesa el agua y devuelve el fondo
+  for (let k = 0; k < 48 && isWater(dimension, x, y + 1, z); k++) y++;
+  return { y, water: isWater(dimension, x, y, z) };
+}
+
+const AROUND = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * Math.PI / 4), z: Math.sin(i * Math.PI / 4) }));
+
+/** Agua junto a una orilla, a esa distancia de `at`; nada si en esos intentos no la encuentra. */
+export function shoreWater(dimension, at, [near, far], tries) {
+  for (let i = 0; i < tries; i++) {
+    const a = Math.random() * Math.PI * 2, r = near + Math.random() * (far - near);
+    const x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r, here = surfaceAt(dimension, x, z);
+    if (!here?.water || Math.abs(here.y - at.y) > 16) continue;
+    if (AROUND.some((d) => { const s = surfaceAt(dimension, x + d.x * 6, z + d.z * 6); return s && !s.water && Math.abs(s.y - here.y) < 4; })) return { x, y: here.y, z };
+  }
+  return undefined;
+}
+
+/** Hacia donde queda el agua mas cercana, o nada si no hay a `far` bloques. */
+export function towardsWater(dimension, at, far = 6) {
+  for (let r = 1; r <= far; r++) {
+    for (const d of AROUND) for (const y of [0, -1, -2]) if (isWater(dimension, at.x + d.x * r, at.y + y, at.z + d.z * r)) return d;
+  }
+  return undefined;
+}
+
 // ───────── Barcos ─────────
 export const SHIP = "udaw:big_ship";
 export const HOSTILE_SHIP = "udaw:big_ship_hostile";

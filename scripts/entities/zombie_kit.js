@@ -5,7 +5,7 @@
  * pensar por turnos; `begin` empieza un movimiento cuyos pasos se anulan solos si
  * algo lo corta. */
 
-import { world, system, GameMode, EntityDamageCause } from "@minecraft/server";
+import { world, system, EquipmentSlot, GameMode, EntityDamageCause } from "@minecraft/server";
 
 const PREY = ["illager", "villager", "irongolem", "snowgolem", "witch", "udaw_squad"];
 const NOT_PREY = { excludeFamilies: ["zombie", "inanimate"], excludeTypes: ["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:player"] };
@@ -55,6 +55,17 @@ export function sees(a, b) {
 
 export const hurt = (victim, by, amount) => attempt(() => victim.applyDamage(amount, { cause: EntityDamageCause.entityAttack, damagingEntity: by }));
 export const knock = (victim, d, h, v) => attempt(() => victim.applyKnockback({ x: d.x * h, z: d.z * h }, v));
+
+/** true si el golpe se lo come el escudo: agachado, con el puesto y de cara. */
+export function shielded(p, from) {
+  if (p.typeId !== "minecraft:player" || !p.isSneaking) return false;
+  const e = attempt(() => p.getComponent("minecraft:equippable"));
+  if (![EquipmentSlot.Offhand, EquipmentSlot.Mainhand].some((slot) => attempt(() => e?.getEquipment(slot)?.typeId) === "minecraft:shield")) return false;
+  const v = p.getViewDirection(), d = dirTo(p.location, from);
+  if (v.x * d.x + v.z * d.z < 0.15) return false;
+  sound(p, "item.shield.block", 1.2, 0.95);
+  return true;
+}
 
 const FIRE = new Set(["fire", "fireTick", "lava", "campfire", "soulCampfire", "magma"]);
 export const isFire = (cause) => FIRE.has(cause);

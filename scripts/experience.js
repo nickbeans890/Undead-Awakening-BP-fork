@@ -28,7 +28,7 @@
 import { world, system } from "@minecraft/server";
 import { resolveAttacker } from "./globalVar/zombies.js";
 
-// Los 15 zombis del pack (los unicos con transformacion a cadaver).
+// Los zombis del pack (los unicos con transformacion a cadaver).
 const XP_TYPES = new Set([
     "udaw:zombiecomun",
     "udaw:zombie_cuirassier",
@@ -46,6 +46,9 @@ const XP_TYPES = new Set([
     "udaw:zombie_boarder",
     "udaw:zombie_ballast",
     "udaw:zombie_caulker",
+    "udaw:zombie_ferryman",
+    "udaw:zombie_castaway",
+    "udaw:zombie_netter",
     "udaw:zombie_mine",
     "udaw:plzombie",
     "udaw:pillagerzombie",

@@ -108,6 +108,7 @@ function markZombie(zombie, loc, now, rush = false) {
         if (!isZombie(zombie)) return false;
         // El que se hace el muerto no se gira ni se delata
         if (zombie.typeId === "udaw:zombiecomun" && zombie.getProperty("udaw:kind") === 2) return false;
+        if (zombie.typeId === "udaw:zombie_castaway" && zombie.getProperty("udaw:act") === 1) return false;
         try {
             zombie.lookAt({ x: loc.x, y: loc.y, z: loc.z });
         } catch (_) {

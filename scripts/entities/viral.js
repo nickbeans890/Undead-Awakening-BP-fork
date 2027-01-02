@@ -12,7 +12,7 @@
 import { world, system, Difficulty, EquipmentSlot, InputPermissionCategory, ItemLockMode, ItemStack, MolangVariableMap } from "@minecraft/server";
 import { t } from "../i18n.js";
 import { hasHeavyChestplate } from "../globalVar/u.js";
-import { act, attempt, begin, dirTo, eachTick, expose, face, finish, flat, foesAround, herd, hold, hurt, isHeld, isTarget, knock, preyOf, release, riding, sees, sound } from "./zombie_kit.js";
+import { act, attempt, begin, dirTo, eachTick, expose, face, finish, flat, foesAround, herd, hold, hurt, isHeld, isTarget, knock, preyOf, release, riding, sees, shielded, sound } from "./zombie_kit.js";
 
 const TYPE = "udaw:zombie_viral";
 const RUNNER = 0, HEAVY = 1, DUELIST = 2;
@@ -165,17 +165,6 @@ function daze(s, ticks) {
   expose(s.entity, ticks);
   sound(s.entity, "mob.zombie.hurt", 1.1, 0.7);
   return move;
-}
-
-/** true si el golpe se lo come el escudo: agachado, con el puesto y de cara. */
-function shielded(p, from) {
-  if (p.typeId !== "minecraft:player" || !p.isSneaking) return false;
-  const e = attempt(() => p.getComponent("minecraft:equippable"));
-  if (![EquipmentSlot.Offhand, EquipmentSlot.Mainhand].some((slot) => idOf(attempt(() => e?.getEquipment(slot))) === "minecraft:shield")) return false;
-  const v = p.getViewDirection(), d = dirTo(p.location, from);
-  if (v.x * d.x + v.z * d.z < 0.15) return false;
-  sound(p, "item.shield.block", 1.2, 0.95);
-  return true;
 }
 
 // ───────── Jugadores en el suelo ─────────

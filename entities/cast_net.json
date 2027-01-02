@@ -1,0 +1,70 @@
+{
+  "format_version": "1.21.132",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:cast_net",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "udaw:act": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "width": 0.01,
+        "height": 0.01
+      },
+      "minecraft:type_family": {
+        "family": [
+          "inanimate"
+        ]
+      },
+      "minecraft:physics": {
+        "has_collision": false,
+        "has_gravity": false
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 12,
+        "time_down_event": {
+          "event": "udaw:rot",
+          "target": "self"
+        }
+      }
+    },
+    "component_groups": {
+      "udaw:rot": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "events": {
+      "udaw:rot": {
+        "add": {
+          "component_groups": [
+            "udaw:rot"
+          ]
+        }
+      }
+    }
+  }
+}

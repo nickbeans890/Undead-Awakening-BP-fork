@@ -42,7 +42,8 @@ export const SECTIONS = [
       { id: "warship", near: "udaw:big_ship_hostile", range: 48 },
       { id: "raid" },
       { id: "caravan", near: "udaw:caravan", range: 32 },
-      { id: "silence" }
+      { id: "silence" },
+      { id: "tide" }
     ]
   },
   { // Bestiario
@@ -52,6 +53,7 @@ export const SECTIONS = [
       mob("zombietnt"), mob("zombie_igniter"), mob("plzombie"), mob("zombie_cuirassier"), mob("pillagerzombie"),
       mob("vindicatorzombie"), mob("evocatorzombie"), mob("zombie_golem"), mob("zombie_ravager"), mob("zombie_soldier"), mob("zombie_viral"),
       mob("zombie_boarder"), mob("zombie_fisher"), mob("zombie_ballast"), mob("zombie_caulker"), mob("zombie_mine"),
+      mob("zombie_ferryman"), mob("zombie_castaway"), mob("zombie_netter"),
       mob("headless_rider"), mob("pillager", "udaw:pillager", "udaw:pillager_crew"), mob("pillager_soldier"), mob("pillager_officer"), mob("pillager_cannon"), mob("marshal"),
       ally("musketeer"), ally("pikeman"), ally("swordman"), ally("plague_doctor")
     ]

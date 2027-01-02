@@ -1,0 +1,102 @@
+{
+  "format_version": "1.21.132",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "udaw:wreckage",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "udaw:gone": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:health": {
+        "value": 6,
+        "max": 6
+      },
+      "minecraft:collision_box": {
+        "width": 0.9,
+        "height": 0.6
+      },
+      "minecraft:type_family": {
+        "family": [
+          "inanimate",
+          "udaw_wreckage"
+        ]
+      },
+      "minecraft:physics": {
+        "has_collision": true,
+        "has_gravity": true
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "operator": "!=",
+                "value": "player"
+              }
+            },
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/chests/wreckage.json"
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "on_interact": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "player"
+              },
+              "event": "udaw:open",
+              "target": "self"
+            },
+            "spawn_items": {
+              "table": "loot_tables/chests/wreckage.json"
+            },
+            "play_sounds": "block.barrel.open",
+            "swing": true,
+            "interact_text": "action.interact.udaw_wreckage"
+          }
+        ]
+      },
+      "minecraft:despawn": {
+        "despawn_from_chance": false,
+        "despawn_from_distance": {
+          "min_distance": 50,
+          "max_distance": 128
+        },
+        "despawn_from_inactivity": false,
+        "despawn_from_simulation_edge": true,
+        "min_range_inactivity_timer": 30,
+        "min_range_random_chance": 800,
+        "remove_child_entities": false
+      }
+    },
+    "events": {
+      "udaw:open": {
+        "add": {
+          "component_groups": [
+            "udaw:gone"
+          ]
+        }
+      }
+    }
+  }
+}

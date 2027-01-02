@@ -15,7 +15,7 @@ import { isMisty } from "./mist.js";
 import { discover } from "./journal.js";
 import { vortexAt } from "./entities/fortress.js";
 
-const WEATHER = "udaw:weather_clear";
+export const WEATHER = "udaw:weather_clear";      // false mientras llueve
 
 // ───────── Ajustes ─────────
 const STEP = 16;                      // la mitad de lo que dura la particula: se funden

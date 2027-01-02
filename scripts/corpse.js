@@ -54,6 +54,9 @@ const CORPSE_MAP = new Map([
     ["udaw:zombie_boarder", "udaw:corpse_zombie_boarder"],
     ["udaw:zombie_ballast", "udaw:corpse_zombie_ballast"],
     ["udaw:zombie_caulker", "udaw:corpse_zombie_caulker"],
+    ["udaw:zombie_ferryman", "udaw:corpse_zombie_ferryman"],
+    ["udaw:zombie_castaway", "udaw:corpse_zombie_castaway"],
+    ["udaw:zombie_netter", "udaw:corpse_zombie_netter"],
     ["udaw:plzombie", "udaw:corpse_plzombie"],
     ["udaw:zombie_viral", "udaw:corpse_zombie_viral"],
     ["udaw:pillagerzombie", "udaw:corpse_pillagerzombie"],
@@ -70,6 +73,7 @@ const CORPSE_IDS = new Set([
     "udaw:corpse_zombiecomun_legless",
     "udaw:corpse_zombiecomun_lying",
     "udaw:corpse_zombietnt_unarmed",
+    "udaw:corpse_zombie_castaway_lying",
 ]);
 
 // Entidades auxiliares que mueren a proposito y no son cadaveres: los
